@@ -7,7 +7,7 @@ describe('App routing', () => {
     renderApp('/')
 
     expect(screen.getByRole('heading', { level: 1, name: /Запишитесь на звонок/ })).toBeVisible()
-    expect(screen.getByRole('link', { name: 'Записаться' })).toHaveAttribute('href', '/book')
+    expect(screen.getByRole('link', { name: 'Записаться' })).toHaveAttribute('href', '/booking')
   })
 
   it('opens the booking stub from the home page', async () => {

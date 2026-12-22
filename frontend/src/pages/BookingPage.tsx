@@ -1,6 +1,6 @@
 import StubPage from './StubPage'
 
-export default function BookPage() {
+export default function BookingPage() {
   return (
     <StubPage
       title="Запись на звонок"

@@ -15,7 +15,7 @@ export default function HomePage() {
         <Text size="lg" c="dimmed">
           Выберите подходящий тип встречи и свободное время в календаре. Регистрация не нужна.
         </Text>
-        <Button component={Link} to="/book" size="lg">
+        <Button component={Link} to="/booking" size="lg">
           Записаться
         </Button>
       </Stack>

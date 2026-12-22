@@ -18,7 +18,7 @@
 
 - `api/main.tsp` — единственный источник правды для API. `mise run gen` строит OpenAPI-спецификацию в `api/generated/` и TS-клиент в `frontend/src/api/generated/`
 - Бекенд: Gradle-задача `openApiGenerate` генерирует из этой спецификации интерфейсы `io.hexlet.calendar.api.*Api` и модели в `build/generated/`. Контроллеры в `io.hexlet.calendar.controller` реализуют эти интерфейсы
-- Фронтенд: Mantine, React Router (`/`, `/book`, `/owner`, 404), страницы в `src/pages/`; dev-сервер Vite проксирует `/api` на бекенд (`BACKEND_URL`, по умолчанию `http://localhost:8080`)
+- Фронтенд: Mantine, React Router (`/`, `/booking`, `/owner`, 404), см. `docs/adr/`, страницы в `src/pages/`; dev-сервер Vite проксирует `/api` на бекенд (`BACKEND_URL`, по умолчанию `http://localhost:8080`)
 - Данные хранятся только в памяти процесса, БД нет
 
 ## Правила
