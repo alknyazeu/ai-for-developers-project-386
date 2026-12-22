@@ -1,0 +1,29 @@
+# AGENTS.md
+
+Сервис бронирования звонков (см. README.md): Spring Boot бекенд, React + Vite фронтенд, контракт API на TypeSpec.
+
+## Команды
+
+Все инструменты и задачи описаны в `mise.toml`, версии зафиксированы в `mise.lock`. Если mise не активирован в shell, запускайте команды через `mise exec --`.
+
+- `mise install && mise run setup`: инструменты, затем npm-зависимости и git-хуки
+- `mise run check`: все проверки (lint, typecheck, test). Эту же команду запускает CI
+- `mise run dev`: бекенд (:8080) и фронтенд (:5173) как фоновые демоны. Управление: `mise daemons status|stop|logs`
+- `mise run gen`: перегенерировать OpenAPI и клиент после правки `api/main.tsp`
+- `mise run format`: автоисправление форматирования (Spotless, oxfmt)
+- Один тест: `cd backend && ./gradlew test --tests 'io.hexlet.calendar.CalendarApplicationTests.pingRespondsOk'`
+
+## Устройство
+
+- `api/main.tsp` — единственный источник правды для API. `mise run gen` строит OpenAPI-спецификацию в `api/generated/` и TS-клиент в `frontend/src/api/generated/`
+- Бекенд: Gradle-задача `openApiGenerate` генерирует из этой спецификации интерфейсы `io.hexlet.calendar.api.*Api` и модели в `build/generated/`. Контроллеры в `io.hexlet.calendar.controller` реализуют эти интерфейсы
+- Фронтенд: Mantine; dev-сервер Vite проксирует `/api` на бекенд (`BACKEND_URL`, по умолчанию `http://localhost:8080`)
+- Данные хранятся только в памяти процесса, БД нет
+
+## Правила
+
+- Сгенерированный код (`api/generated/`, `frontend/src/api/generated/`, `backend/build/generated/`) не правится вручную и не коммитится. Меняется `main.tsp`, затем `mise run gen`
+- Клиент генерируется в `api/`, а не во `frontend/`: генератору нужен TypeScript 6, а фронтенд на TypeScript 7
+- Бекенд компилируется с Error Prone + NullAway и `-Werror`: предупреждения ломают сборку
+- Коммиты по [Conventional Commits](https://www.conventionalcommits.org/): `feat:`, `fix:`, `docs:`, `refactor:`, `test:`, `chore:`, `ci:`, `build:`. Проверяется хуком `commit-msg` (hk) и в CI
+- Не менять `.github/workflows/hexlet-check.yml`: его генерирует Хекслет

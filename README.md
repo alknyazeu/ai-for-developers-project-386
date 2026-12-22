@@ -52,16 +52,24 @@
 
 ## Установка
 
-<!-- Опишите установку: клонирование, зависимости, переменные окружения -->
+Нужен только [mise](https://mise.jdx.dev/getting-started.html): он ставит Java, Node и остальные инструменты нужных версий (`mise.toml`, `mise.lock`), npm-зависимости и git-хуки.
 
 ```bash
 git clone https://github.com/alknyazeu/ai-for-developers-project-386.git
 cd ai-for-developers-project-386
+mise install && mise run setup
 ```
 
 ## Использование
 
-<!-- Добавьте примеры запуска и запись asciinema — именно это смотрит работодатель -->
+<!-- Добавьте запись asciinema — именно это смотрит работодатель -->
+
+```bash
+mise run dev        # бекенд на :8080 и фронтенд на http://localhost:5173 в фоне
+mise daemons stop   # остановить
+mise run check      # линтеры, проверка типов и тесты (то же запускает CI)
+mise tasks          # все задачи
+```
 
 ---
 
