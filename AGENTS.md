@@ -11,13 +11,14 @@
 - `mise run dev`: бекенд (:8080) и фронтенд (:5173) как фоновые демоны. Управление: `mise daemons status|stop|logs`
 - `mise run gen`: перегенерировать OpenAPI и клиент после правки `api/main.tsp`
 - `mise run format`: автоисправление форматирования (Spotless, oxfmt)
-- Один тест: `cd backend && ./gradlew test --tests 'io.hexlet.calendar.CalendarApplicationTests.pingRespondsOk'`
+- Один тест бекенда: `cd backend && ./gradlew test --tests 'io.hexlet.calendar.CalendarApplicationTests.pingRespondsOk'`
+- Тесты фронтенда (Vitest + Testing Library): `cd frontend && npx vitest run src/App.test.tsx -t 'renders the home page'`
 
 ## Устройство
 
 - `api/main.tsp` — единственный источник правды для API. `mise run gen` строит OpenAPI-спецификацию в `api/generated/` и TS-клиент в `frontend/src/api/generated/`
 - Бекенд: Gradle-задача `openApiGenerate` генерирует из этой спецификации интерфейсы `io.hexlet.calendar.api.*Api` и модели в `build/generated/`. Контроллеры в `io.hexlet.calendar.controller` реализуют эти интерфейсы
-- Фронтенд: Mantine; dev-сервер Vite проксирует `/api` на бекенд (`BACKEND_URL`, по умолчанию `http://localhost:8080`)
+- Фронтенд: Mantine, React Router (`/`, `/book`, `/owner`, 404), страницы в `src/pages/`; dev-сервер Vite проксирует `/api` на бекенд (`BACKEND_URL`, по умолчанию `http://localhost:8080`)
 - Данные хранятся только в памяти процесса, БД нет
 
 ## Правила

@@ -1,31 +1,32 @@
-import { Badge, Container, Group, Text, Title } from '@mantine/core'
-import { useEffect, useState } from 'react'
-import { systemPing } from './api/generated'
-
-type ApiStatus = 'loading' | 'ok' | 'error'
-
-const statusColor: Record<ApiStatus, string> = {
-  loading: 'gray',
-  ok: 'green',
-  error: 'red',
-}
+import { Anchor, AppShell, Container, Group } from '@mantine/core'
+import { Link, Route, Routes } from 'react-router'
+import BookPage from './pages/BookPage'
+import HomePage from './pages/HomePage'
+import NotFoundPage from './pages/NotFoundPage'
+import OwnerPage from './pages/OwnerPage'
 
 export default function App() {
-  const [status, setStatus] = useState<ApiStatus>('loading')
-
-  useEffect(() => {
-    systemPing()
-      .then(({ data }) => setStatus(data?.status === 'ok' ? 'ok' : 'error'))
-      .catch(() => setStatus('error'))
-  }, [])
-
   return (
-    <Container size="sm" py="xl">
-      <Title order={1}>Календарь звонков</Title>
-      <Group mt="md" gap="xs">
-        <Text>Статус API:</Text>
-        <Badge color={statusColor[status]}>{status}</Badge>
-      </Group>
-    </Container>
+    <AppShell header={{ height: 60 }} padding="md">
+      <AppShell.Header>
+        <Container size="md" h="100%">
+          <Group h="100%">
+            <Anchor component={Link} to="/" fw={700} size="lg" underline="never" c="inherit">
+              Календарь звонков
+            </Anchor>
+          </Group>
+        </Container>
+      </AppShell.Header>
+      <AppShell.Main>
+        <Container size="md" py="xl">
+          <Routes>
+            <Route path="/" element={<HomePage />} />
+            <Route path="/book" element={<BookPage />} />
+            <Route path="/owner" element={<OwnerPage />} />
+            <Route path="*" element={<NotFoundPage />} />
+          </Routes>
+        </Container>
+      </AppShell.Main>
+    </AppShell>
   )
 }
