@@ -62,7 +62,7 @@ mise install && mise run setup
 
 ## Использование
 
-<!-- Добавьте запись asciinema — именно это смотрит работодатель -->
+[![asciinema: установка, запуск и проверки](https://asciinema.org/a/FqEOQ4x2T1awMyvv.svg)](https://asciinema.org/a/FqEOQ4x2T1awMyvv)
 
 ```bash
 mise run dev        # бекенд на :8080 и фронтенд на http://localhost:5173 в фоне
