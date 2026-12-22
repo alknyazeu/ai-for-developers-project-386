@@ -27,3 +27,17 @@
 - Бекенд компилируется с Error Prone + NullAway и `-Werror`: предупреждения ломают сборку
 - Коммиты по [Conventional Commits](https://www.conventionalcommits.org/): `feat:`, `fix:`, `docs:`, `refactor:`, `test:`, `chore:`, `ci:`, `build:`. Проверяется хуком `commit-msg` (hk) и в CI
 - Не менять `.github/workflows/hexlet-check.yml`: его генерирует Хекслет
+
+## Agent skills
+
+### Issue tracker
+
+Issues are tracked in GitHub Issues (`alknyazeu/ai-for-developers-project-386`) via the `gh` CLI. See `docs/agents/issue-tracker.md`.
+
+### Triage labels
+
+Default vocabulary: `needs-triage`, `needs-info`, `ready-for-agent`, `ready-for-human`, `wontfix`. See `docs/agents/triage-labels.md`.
+
+### Domain docs
+
+Single-context: `GLOSSARY.md` and `docs/adr/` at the repo root. See `docs/agents/domain.md`.
