@@ -97,6 +97,19 @@ class BookingsApiTests extends ApiTest {
     assertThat(response.body()).doesNotContain("Анна", "anna", "three-quarters");
   }
 
+  /**
+   * The example from the course: an hour from 10:00, then half an hour of another type at 10:30.
+   */
+  @Test
+  void halfHourInsideAnHourOfAnotherEventTypeIsRejected() throws Exception {
+    assertCreated(book("hour", at("10:00")));
+
+    assertConflict(
+        book("half-hour", at("10:30")),
+        "slot-taken",
+        "Это время только что заняли. Выберите другое");
+  }
+
   @Test
   void bookingsMayTouch() throws Exception {
     assertCreated(book("three-quarters", at("09:45")));
