@@ -21,6 +21,5 @@ FROM eclipse-temurin:25-jre
 WORKDIR /app
 COPY --from=backend /app/backend/build/libs/calendar.jar .
 USER nobody
-ENV PORT=8080
 EXPOSE 8080
 CMD ["java", "-jar", "calendar.jar"]

@@ -134,5 +134,5 @@ description = "Build the Docker image and check what a container serves (not par
 run = "scripts/docker-check.sh"
 
 [tasks.check]
-description = "Everything CI runs: lint, typecheck, tests"
+description = "All checks except the Docker image: lint, typecheck, tests"
 depends = ["lint", "typecheck", "test"]

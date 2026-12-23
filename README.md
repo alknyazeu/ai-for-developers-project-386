@@ -71,7 +71,7 @@ mise install && mise run setup
 ```bash
 mise run dev        # бекенд на :8080 и фронтенд на http://localhost:5173 в фоне
 mise daemons stop   # остановить
-mise run check      # линтеры, проверка типов и тесты (то же запускает CI)
+mise run check      # линтеры, проверка типов и тесты (CI запускает их же и docker:check)
 mise tasks          # все задачи
 ```
 
