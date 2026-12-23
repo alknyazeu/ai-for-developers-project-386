@@ -244,6 +244,35 @@ class BookingsApiTests extends ApiTest {
         .isEqualTo(Map.of("startsAt", "Укажите дату и время со смещением"));
   }
 
+  /** The first two are 24 December 2026, 10:00 in Minsk, a free slot, in Unix time. */
+  @ParameterizedTest
+  @ValueSource(
+      strings = {
+        "1798095600",
+        "1798095600.0",
+        "\"1798095600\"",
+        "1e400",
+        "0",
+        "true",
+        "[\"2026-12-24T10:00:00+03:00\"]",
+        "[2026, 12, 24, 10, 0]",
+        "{\"value\": \"2026-12-24T10:00:00+03:00\"}"
+      })
+  void startThatIsNotAnIsoStringIsAFieldError(String startsAt) throws Exception {
+    var body =
+        """
+        {"eventTypeId": "half-hour", "startsAt": %s,
+         "guestName": "Анна Иванова", "guestEmail": "anna@example.com"}\
+        """
+            .formatted(startsAt);
+
+    var response = post(PATH, body);
+
+    assertThat(fieldErrors(response))
+        .isEqualTo(Map.of("startsAt", "Укажите дату и время со смещением"));
+    assertThat(json(response).path("code").asString()).isEqualTo("validation-failed");
+  }
+
   @ParameterizedTest
   @ValueSource(strings = {"a@b", "a b@c.d", "@b.c", "a@@b.c", "a@b.", "a@.c ", "a\u00a0b@c.d"})
   void malformedEmailIsRejected(String email) throws Exception {
