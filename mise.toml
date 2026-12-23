@@ -148,6 +148,8 @@ run = "npm test"
 description = "Browser scenarios against the built jar (Playwright)"
 dir = "e2e"
 depends = ["build", "install:chromium"]
+# Runs last: if another task fails meanwhile, mise stops Playwright and the server keeps the port.
+wait_for = ["lint:*", "typecheck:*", "test:backend", "test:frontend"]
 run = "npm test"
 
 [tasks.test]

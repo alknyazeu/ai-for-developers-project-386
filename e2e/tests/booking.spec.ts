@@ -51,6 +51,7 @@ test('a guest books an event type of the owner, and the owner sees the booking',
     await page.goto('/owner')
     const booking = page
       .getByRole('region', { name: 'Предстоящие записи' })
+      .getByRole('list', { name: new RegExp(slot.day, 'i') })
       .getByRole('listitem')
       .filter({ hasText: 'anna@example.com' })
     await expect(booking).toHaveCount(1)
