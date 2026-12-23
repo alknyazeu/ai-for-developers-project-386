@@ -97,6 +97,19 @@ class BookingsApiTests extends ApiTest {
     assertThat(response.body()).doesNotContain("Анна", "anna", "three-quarters");
   }
 
+  /**
+   * The example from the course: an hour from 10:00, then half an hour of another type at 10:30.
+   */
+  @Test
+  void halfHourInsideAnHourOfAnotherEventTypeIsRejected() throws Exception {
+    assertCreated(book("hour", at("10:00")));
+
+    assertConflict(
+        book("half-hour", at("10:30")),
+        "slot-taken",
+        "Это время только что заняли. Выберите другое");
+  }
+
   @Test
   void bookingsMayTouch() throws Exception {
     assertCreated(book("three-quarters", at("09:45")));
@@ -242,6 +255,49 @@ class BookingsApiTests extends ApiTest {
   void startWithoutADateTimeOrOffsetIsAFieldError(String startsAt) throws Exception {
     assertThat(fieldErrors(book("half-hour", startsAt)))
         .isEqualTo(Map.of("startsAt", "Укажите дату и время со смещением"));
+  }
+
+  /** The first two are 24 December 2026, 10:00 in Minsk, a free slot, in Unix time. */
+  @ParameterizedTest
+  @ValueSource(
+      strings = {
+        "1798095600",
+        "1798095600.0",
+        "\"1798095600\"",
+        "1e400",
+        "0",
+        "true",
+        "[\"2026-12-24T10:00:00+03:00\"]",
+        "[2026, 12, 24, 10, 0]",
+        "{\"value\": \"2026-12-24T10:00:00+03:00\"}"
+      })
+  void startThatIsNotAnIsoStringIsAFieldError(String startsAt) throws Exception {
+    var body =
+        """
+        {"eventTypeId": "half-hour", "startsAt": %s,
+         "guestName": "Анна Иванова", "guestEmail": "anna@example.com"}\
+        """
+            .formatted(startsAt);
+
+    var response = post(PATH, body);
+
+    assertThat(fieldErrors(response))
+        .isEqualTo(Map.of("startsAt", "Укажите дату и время со смещением"));
+    assertThat(json(response).path("code").asString()).isEqualTo("validation-failed");
+  }
+
+  @ParameterizedTest
+  @CsvSource({
+    "eventTypeId, Неверный id типа встречи",
+    "guestName, 'Введите имя: одна строка, не больше 100 символов'",
+    "guestEmail, 'Введите email вида name@example.com, не больше 254 символов'"
+  })
+  void textThatIsNotAStringIsReportedAtTheField(String field, String message) throws Exception {
+    for (Object value : List.of(5, 1.5, true)) {
+      assertThat(fieldErrors(post(PATH, booking(Map.of(field, value)))))
+          .as("%s = %s", field, value)
+          .isEqualTo(Map.of(field, message));
+    }
   }
 
   @ParameterizedTest

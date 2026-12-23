@@ -1,6 +1,6 @@
 import { Alert, Anchor, Button, Stack, Text, TextInput, Title } from '@mantine/core'
 import { type SubmitEvent, useState } from 'react'
-import { type Booking, bookingsCreate } from '../api/generated'
+import { type Booking, bookingsCreate, type GuestDetails } from '../api/generated'
 import { type FieldErrors, useFields } from '../forms/useFields'
 import BookedTime from './BookedTime'
 import EventTypeNotFound from './EventTypeNotFound'
@@ -10,22 +10,20 @@ import type { ChosenSlot } from './useBookingSteps'
 type GuestStepProps = {
   slot: ChosenSlot
   /** What the guest has typed before going to another time. */
-  initialGuest: GuestFields
-  onGuestChange: (guest: GuestFields) => void
+  initialGuest: GuestDetails
+  onGuestChange: (guest: GuestDetails) => void
   onOtherTime: () => void
   /** This and `onBooked` may be called after the guest has left the form without waiting. */
   onConflict: (text: string) => void
   onBooked: (booking: Booking) => void
 }
 
-export type GuestFields = { guestName: string; guestEmail: string }
-
 const LOST_ANSWER =
   'Не удалось получить ответ. Нажмите „Записаться“ ещё раз: второй записи не появится'
 
 /** Simple checks that need no request. The server repeats them with the same texts. */
-function checkGuest({ guestName, guestEmail }: GuestFields) {
-  const errors: FieldErrors<GuestFields> = {}
+function checkGuest({ guestName, guestEmail }: GuestDetails) {
+  const errors: FieldErrors<GuestDetails> = {}
   const name = guestName.trim()
   if (name.length === 0 || name.length > 100) {
     errors.guestName = 'Введите имя: одна строка, не больше 100 символов'
@@ -50,7 +48,7 @@ export default function GuestStep({
   const [eventTypeGone, setEventTypeGone] = useState(false)
   const [sending, setSending] = useState(false)
 
-  function edit(change: Partial<GuestFields>) {
+  function edit(change: Partial<GuestDetails>) {
     form.edit(change)
     onGuestChange({ ...form.fields, ...change })
   }

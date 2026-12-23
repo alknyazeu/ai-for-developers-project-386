@@ -17,6 +17,7 @@ import {
   workingCatalog,
 } from './test/eventTypes'
 import { renderApp } from './test/render'
+import { heldAnswer } from './test/heldAnswer'
 import { server } from './test/server'
 
 const id = () => screen.getByRole('textbox', { name: 'id' })
@@ -188,22 +189,15 @@ describe('Owner page: event types', () => {
   })
 
   it('cannot be submitted twice while the server is answering', async () => {
-    let answer = () => {}
-    const answered = new Promise<void>((resolve) => (answer = resolve))
-    server.use(
-      catalogReplies([]),
-      http.post(EVENT_TYPES_PATH, async () => {
-        await answered
-        return HttpResponse.json(doctorVisit, { status: 201 })
-      }),
-    )
+    const answer = heldAnswer(() => HttpResponse.json(doctorVisit, { status: 201 }))
+    server.use(catalogReplies([]), http.post(EVENT_TYPES_PATH, answer.resolver))
     const { user } = renderApp('/owner')
     await fillIn(user, doctorVisit)
 
     await user.click(submit())
 
     expect(submit()).toBeDisabled()
-    answer()
+    answer.release()
     expect(await screen.findByText('Тип встречи создан')).toBeVisible()
     expect(submit()).toBeEnabled()
   })
