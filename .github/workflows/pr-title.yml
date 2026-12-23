@@ -27,4 +27,9 @@ jobs:
           TITLE: ${{ github.event.pull_request.title }}
         run: |
           printf '%s\n' "$TITLE" > "$RUNNER_TEMP/title"
+          # hk accepts what git itself generates, but such a line would not get into the changelog.
+          if grep -qE '^(Revert|Merge|fixup!|squash!|amend!) ' "$RUNNER_TEMP/title"; then
+            echo '::error::Use a Conventional Commit title, for example "revert: ..."'
+            exit 1
+          fi
           hk util check-conventional-commit "$RUNNER_TEMP/title"
