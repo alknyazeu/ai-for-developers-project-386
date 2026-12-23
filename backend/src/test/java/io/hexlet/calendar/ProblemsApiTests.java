@@ -13,6 +13,7 @@ class ProblemsApiTests extends ApiTest {
     var response = get("/api/nope");
 
     assertProblem(response, 404);
+    assertThat(json(response).path("detail").asString()).isEqualTo("Такого адреса нет");
     assertThat(json(response).has("code")).isFalse();
   }
 
@@ -22,6 +23,7 @@ class ProblemsApiTests extends ApiTest {
         send(request("/api/event-types").method("DELETE", HttpRequest.BodyPublishers.noBody()));
 
     assertProblem(response, 405);
+    assertThat(json(response).path("detail").asString()).isEqualTo("Метод не поддерживается");
     assertThat(json(response).has("code")).isFalse();
   }
 
@@ -30,6 +32,7 @@ class ProblemsApiTests extends ApiTest {
     var response = get("/api/test-failure");
 
     assertProblem(response, 500);
+    assertThat(json(response).path("detail").asString()).isEqualTo("Внутренняя ошибка сервера");
     assertThat(json(response).has("code")).isFalse();
     assertThat(response.body()).doesNotContain("secret");
   }

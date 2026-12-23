@@ -12,6 +12,7 @@ import {
   creationFindsInvalid,
   creationNeverAnswers,
   doctorVisit,
+  EVENT_TYPES_PATH,
   workingCatalog,
 } from './test/eventTypes'
 import { renderApp } from './test/render'
@@ -188,7 +189,7 @@ describe('Owner page: event types', () => {
     const answered = new Promise<void>((resolve) => (answer = resolve))
     server.use(
       catalogReplies([]),
-      http.post('/api/event-types', async () => {
+      http.post(EVENT_TYPES_PATH, async () => {
         await answered
         return HttpResponse.json(doctorVisit, { status: 201 })
       }),

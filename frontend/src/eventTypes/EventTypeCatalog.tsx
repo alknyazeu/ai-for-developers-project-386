@@ -1,7 +1,7 @@
 import { Card, Group, Stack, Text } from '@mantine/core'
 import type { EventType } from '../api/generated'
 
-type EventTypeListProps = {
+type EventTypeCatalogProps = {
   eventTypes: EventType[]
   /** Shown when there are no event types. */
   emptyText: string
@@ -9,7 +9,11 @@ type EventTypeListProps = {
   withAddress?: boolean
 }
 
-export default function EventTypeList({ eventTypes, emptyText, withAddress }: EventTypeListProps) {
+export default function EventTypeCatalog({
+  eventTypes,
+  emptyText,
+  withAddress,
+}: EventTypeCatalogProps) {
   if (eventTypes.length === 0) return <Text>{emptyText}</Text>
 
   return (

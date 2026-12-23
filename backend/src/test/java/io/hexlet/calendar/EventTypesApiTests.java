@@ -191,22 +191,37 @@ class EventTypesApiTests extends ApiTest {
   }
 
   @ParameterizedTest
-  @ValueSource(
-      strings = {
-        "",
-        "{",
-        "null",
-        "[]",
-        "{\"id\": \"a\", \"name\": \"b\", \"durationMinutes\": \"час\"}",
-        // A fraction must not be silently cut to 30.
-        "{\"id\": \"a\", \"name\": \"b\", \"durationMinutes\": 30.5}"
-      })
+  @ValueSource(strings = {"", "{", "null", "[]", "{\"id\": \"a\", \"durationMinutes\": }"})
   void unreadableBodyHasNoFieldErrors(String body) throws Exception {
     var response = post(PATH, body);
 
     assertThat(fieldErrors(response)).isEmpty();
     assertThat(json(response).path("code").asString()).isEqualTo("validation-failed");
     assertThat(json(get(PATH)).size()).isZero();
+  }
+
+  @ParameterizedTest
+  @ValueSource(strings = {"\"час\"", "30.5", "3000000000"})
+  void durationThatIsNotAWholeNumberIsReportedAtTheField(String minutes) throws Exception {
+    var body = "{\"id\": \"a\", \"name\": \"b\", \"durationMinutes\": " + minutes + "}";
+
+    assertThat(fieldErrors(post(PATH, body)))
+        .isEqualTo(Map.of("durationMinutes", "Укажите длительность целым числом минут"));
+    assertThat(json(get(PATH)).size()).isZero();
+  }
+
+  @Test
+  void nonBreakingSpacesAreTrimmedLikeInTheForm() throws Exception {
+    var nbsp = "\u00a0";
+
+    var response =
+        post(PATH, eventType(Map.of("name", "я".repeat(100) + nbsp, "description", nbsp)));
+
+    assertThat(response.statusCode()).isEqualTo(201);
+    assertThat(json(response).path("name").asString()).isEqualTo("я".repeat(100));
+    assertThat(json(response).has("description")).isFalse();
+    assertThat(fieldErrors(post(PATH, eventType(Map.of("id", "b", "name", nbsp)))))
+        .containsOnlyKeys("name");
   }
 
   /** A valid request body with some fields replaced. */

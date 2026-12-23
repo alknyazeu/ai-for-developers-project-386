@@ -32,14 +32,34 @@ class RequestTrimming extends RequestBodyAdviceAdapter {
       Type targetType,
       Class<? extends HttpMessageConverter<?>> converterType) {
     if (body instanceof EventType eventType) {
-      eventType.setName(strip(eventType.getName()));
-      var description = strip(eventType.getDescription());
+      eventType.setName(trim(eventType.getName()));
+      var description = trim(eventType.getDescription());
       eventType.setDescription(description == null || description.isEmpty() ? null : description);
     }
     return body;
   }
 
-  private static @Nullable String strip(@Nullable String text) {
-    return text == null ? null : text.strip();
+  /**
+   * Trims the same characters as {@code trim()} in JavaScript, so the form and the server agree.
+   */
+  private static @Nullable String trim(@Nullable String text) {
+    if (text == null) {
+      return null;
+    }
+    int start = 0;
+    int end = text.length();
+    while (start < end && isSpace(text.charAt(start))) {
+      start++;
+    }
+    while (end > start && isSpace(text.charAt(end - 1))) {
+      end--;
+    }
+    return text.substring(start, end);
+  }
+
+  private static boolean isSpace(char character) {
+    return Character.isWhitespace(character)
+        || Character.isSpaceChar(character)
+        || character == '\uFEFF';
   }
 }

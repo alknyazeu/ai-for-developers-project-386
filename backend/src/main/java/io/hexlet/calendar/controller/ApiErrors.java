@@ -23,6 +23,9 @@ import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.context.request.WebRequest;
 import org.springframework.web.servlet.mvc.method.annotation.ResponseEntityExceptionHandler;
+import tools.jackson.core.JacksonException;
+import tools.jackson.core.exc.InputCoercionException;
+import tools.jackson.databind.DatabindException;
 
 /**
  * Turns every error into {@code application/problem+json}. Errors from the contract carry a {@code
@@ -55,7 +58,22 @@ class ApiErrors extends ResponseEntityExceptionHandler {
   ResponseEntity<Object> handleUnexpected(Exception exception) {
     LOG.error("Unexpected error", exception);
     var status = HttpStatus.INTERNAL_SERVER_ERROR;
-    return problem(status, ProblemDetail.forStatus(status));
+    return problem(status, ProblemDetail.forStatusAndDetail(status, "Внутренняя ошибка сервера"));
+  }
+
+  /** Replaces the English details of Spring. */
+  @Override
+  protected ResponseEntity<Object> createResponseEntity(
+      @Nullable Object body, HttpHeaders headers, HttpStatusCode status, WebRequest request) {
+    if (body instanceof ProblemDetail problem) {
+      problem.setDetail(
+          switch (status.value()) {
+            case 404 -> "Такого адреса нет";
+            case 405 -> "Метод не поддерживается";
+            default -> "Не удалось обработать запрос";
+          });
+    }
+    return super.createResponseEntity(body, headers, status, request);
   }
 
   @Override
@@ -80,6 +98,18 @@ class ApiErrors extends ResponseEntityExceptionHandler {
       HttpHeaders headers,
       HttpStatusCode status,
       WebRequest request) {
+    // The JSON itself is fine, but a value does not fit its field, such as 30.5 minutes.
+    if (exception.getCause() instanceof JacksonException cause
+        && (cause instanceof DatabindException || cause instanceof InputCoercionException)
+        && !cause.getPath().isEmpty()) {
+      var field = cause.getPath().getFirst().getPropertyName();
+      if (field != null) {
+        var message =
+            messages.getMessage(
+                "typeMismatch." + field, null, "Неверное значение", request.getLocale());
+        return validationProblem(List.of(new FieldError(field, message)));
+      }
+    }
     return validationProblem(List.of());
   }
 

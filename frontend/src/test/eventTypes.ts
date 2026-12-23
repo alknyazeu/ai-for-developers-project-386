@@ -6,7 +6,7 @@ import type {
   ValidationProblem,
 } from '../api/generated'
 
-const URL = '/api/event-types'
+export const EVENT_TYPES_PATH = '/api/event-types'
 
 export const doctorVisit: EventType = {
   id: 'doctor-visit',
@@ -18,16 +18,18 @@ export const doctorVisit: EventType = {
 export const call: EventType = { id: 'call', name: 'Звонок', durationMinutes: 45 }
 
 export const catalogReplies = (eventTypes: EventType[]) =>
-  http.get(URL, () => HttpResponse.json(eventTypes))
+  http.get(EVENT_TYPES_PATH, () => HttpResponse.json(eventTypes))
 
-export const catalogFails = () => http.get(URL, () => problem(500, serverError))
+export const catalogFails = () => http.get(EVENT_TYPES_PATH, () => problem(500, serverError))
+
+export const catalogNeverAnswers = () => http.get(EVENT_TYPES_PATH, () => HttpResponse.error())
 
 /** The catalog and creation work together, as on the real server. */
 export function workingCatalog(eventTypes: EventType[] = []) {
   const stored = [...eventTypes]
   return [
-    http.get(URL, () => HttpResponse.json(stored)),
-    http.post(URL, async ({ request }) => {
+    http.get(EVENT_TYPES_PATH, () => HttpResponse.json(stored)),
+    http.post(EVENT_TYPES_PATH, async ({ request }) => {
       const eventType = (await request.json()) as EventType
       stored.push(eventType)
       return HttpResponse.json(eventType, { status: 201 })
@@ -35,12 +37,12 @@ export function workingCatalog(eventTypes: EventType[] = []) {
   ]
 }
 
-export const creationNeverAnswers = () => http.post(URL, () => HttpResponse.error())
+export const creationNeverAnswers = () => http.post(EVENT_TYPES_PATH, () => HttpResponse.error())
 
-export const creationFails = () => http.post(URL, () => problem(500, serverError))
+export const creationFails = () => http.post(EVENT_TYPES_PATH, () => problem(500, serverError))
 
 export const creationFindsIdTaken = () =>
-  http.post(URL, () =>
+  http.post(EVENT_TYPES_PATH, () =>
     problem(409, {
       title: 'Conflict',
       status: 409,
@@ -50,7 +52,7 @@ export const creationFindsIdTaken = () =>
   )
 
 export const creationFindsInvalid = (errors: FieldError[]) =>
-  http.post(URL, () =>
+  http.post(EVENT_TYPES_PATH, () =>
     problem(400, {
       title: 'Bad Request',
       status: 400,

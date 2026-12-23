@@ -1,7 +1,14 @@
 import { screen } from '@testing-library/react'
 import { delay, http, HttpResponse } from 'msw'
 import { describe, expect, it } from 'vitest'
-import { call, catalogFails, catalogReplies, doctorVisit } from './test/eventTypes'
+import {
+  call,
+  catalogFails,
+  catalogNeverAnswers,
+  catalogReplies,
+  doctorVisit,
+  EVENT_TYPES_PATH,
+} from './test/eventTypes'
 import { renderApp } from './test/render'
 import { server } from './test/server'
 
@@ -39,7 +46,7 @@ describe('Booking page: event type catalog', () => {
 
   it('shows the title at once and the loading indicator only after a delay', async () => {
     server.use(
-      http.get('/api/event-types', async () => {
+      http.get(EVENT_TYPES_PATH, async () => {
         await delay(700)
         return HttpResponse.json([call])
       }),
@@ -57,7 +64,7 @@ describe('Booking page: event type catalog', () => {
 
   it.each([
     ['server error', catalogFails()],
-    ['network failure', http.get('/api/event-types', () => HttpResponse.error())],
+    ['network failure', catalogNeverAnswers()],
   ])('lets the guest retry after a %s', async (_, failure) => {
     server.use(failure)
     const { user } = renderApp('/booking')
