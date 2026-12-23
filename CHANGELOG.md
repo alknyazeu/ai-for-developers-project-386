@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.1.1](https://github.com/alknyazeu/ai-for-developers-project-386/compare/v0.1.0...v0.1.1) (2026-12-23)
+
+
+### Bug Fixes
+
+* отвечать по контракту на неверные типы JSON и адреса с %2F ([#25](https://github.com/alknyazeu/ai-for-developers-project-386/issues/25)) ([#32](https://github.com/alknyazeu/ai-for-developers-project-386/issues/32)) ([16acb2a](https://github.com/alknyazeu/ai-for-developers-project-386/commit/16acb2ae45f780c3df7871d3ea128291d9d197ed))
+
 ## 0.1.0 (2026-12-23)
 
 
