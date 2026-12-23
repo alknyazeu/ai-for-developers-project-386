@@ -287,6 +287,20 @@ class BookingsApiTests extends ApiTest {
   }
 
   @ParameterizedTest
+  @CsvSource({
+    "eventTypeId, Неверный id типа встречи",
+    "guestName, 'Введите имя: одна строка, не больше 100 символов'",
+    "guestEmail, 'Введите email вида name@example.com, не больше 254 символов'"
+  })
+  void textThatIsNotAStringIsReportedAtTheField(String field, String message) throws Exception {
+    for (Object value : List.of(5, 1.5, true)) {
+      assertThat(fieldErrors(post(PATH, booking(Map.of(field, value)))))
+          .as("%s = %s", field, value)
+          .isEqualTo(Map.of(field, message));
+    }
+  }
+
+  @ParameterizedTest
   @ValueSource(strings = {"a@b", "a b@c.d", "@b.c", "a@@b.c", "a@b.", "a@.c ", "a\u00a0b@c.d"})
   void malformedEmailIsRejected(String email) throws Exception {
     assertThat(fieldErrors(post(PATH, booking(Map.of("guestEmail", email)))))

@@ -11,6 +11,7 @@ import java.util.concurrent.CyclicBarrier;
 import java.util.concurrent.Executors;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.ValueSource;
 import tools.jackson.databind.json.JsonMapper;
 
@@ -211,12 +212,27 @@ class EventTypesApiTests extends ApiTest {
   }
 
   @ParameterizedTest
-  @ValueSource(strings = {"\"час\"", "30.5", "3000000000"})
+  @ValueSource(strings = {"\"час\"", "\"30\"", "\"\"", "true", "30.5", "3000000000"})
   void durationThatIsNotAWholeNumberIsReportedAtTheField(String minutes) throws Exception {
     var body = "{\"id\": \"a\", \"name\": \"b\", \"durationMinutes\": " + minutes + "}";
 
     assertThat(fieldErrors(post(PATH, body)))
         .isEqualTo(Map.of("durationMinutes", "Укажите длительность целым числом минут"));
+    assertThat(json(get(PATH)).size()).isZero();
+  }
+
+  @ParameterizedTest
+  @CsvSource({
+    "id, 'Строчные латинские буквы, цифры и дефисы между ними, не больше 50 символов'",
+    "name, 'Введите название: одна строка, не больше 100 символов'",
+    "description, Описание должно быть текстом"
+  })
+  void textThatIsNotAStringIsReportedAtTheField(String field, String message) throws Exception {
+    for (Object value : List.of(5, 1.5, true, List.of("a"), Map.of("a", "b"))) {
+      assertThat(fieldErrors(post(PATH, eventType(Map.of(field, value)))))
+          .as("%s = %s", field, value)
+          .isEqualTo(Map.of(field, message));
+    }
     assertThat(json(get(PATH)).size()).isZero();
   }
 
