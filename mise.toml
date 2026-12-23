@@ -113,7 +113,7 @@ run = "./gradlew test"
 [tasks."test:frontend"]
 description = "Frontend tests (Vitest)"
 dir = "frontend"
-depends = ["install:frontend"]
+depends = ["gen", "install:frontend"]
 run = "npm test"
 
 [tasks.test]

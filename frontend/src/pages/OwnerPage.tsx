@@ -1,10 +1,31 @@
-import StubPage from './StubPage'
+import { Stack, Title } from '@mantine/core'
+import EventTypeForm from '../eventTypes/EventTypeForm'
+import EventTypeList from '../eventTypes/EventTypeList'
+import { useEventTypeCatalog } from '../eventTypes/useEventTypeCatalog'
+import LoadedContent from '../loading/LoadedContent'
 
 export default function OwnerPage() {
+  const { loaded, reload } = useEventTypeCatalog()
+
   return (
-    <StubPage
-      title="Страница владельца"
-      description="Скоро здесь можно будет создавать типы встреч и смотреть предстоящие записи."
-    />
+    <Stack gap="xl">
+      <Title order={1}>Страница владельца</Title>
+      <Stack component="section">
+        <Title order={2}>Каталог типов встреч</Title>
+        <LoadedContent loaded={loaded} onRetry={reload}>
+          {(eventTypes) => (
+            <EventTypeList
+              eventTypes={eventTypes}
+              emptyText="Типов встреч пока нет. Создайте первый"
+              withAddress
+            />
+          )}
+        </LoadedContent>
+      </Stack>
+      <Stack component="section">
+        <Title order={2}>Новый тип встречи</Title>
+        <EventTypeForm onCatalogOutdated={reload} />
+      </Stack>
+    </Stack>
   )
 }

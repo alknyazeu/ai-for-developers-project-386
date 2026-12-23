@@ -1,8 +1,12 @@
 import { screen } from '@testing-library/react'
-import { describe, expect, it } from 'vitest'
+import { beforeEach, describe, expect, it } from 'vitest'
+import { catalogReplies } from './test/eventTypes'
 import { renderApp } from './test/render'
+import { server } from './test/server'
 
 describe('App routing', () => {
+  beforeEach(() => server.use(catalogReplies([])))
+
   it('renders the home page with a booking button', () => {
     renderApp('/')
 
@@ -10,7 +14,7 @@ describe('App routing', () => {
     expect(screen.getByRole('link', { name: 'Записаться' })).toHaveAttribute('href', '/booking')
   })
 
-  it('opens the booking stub from the home page', async () => {
+  it('opens the booking page from the home page', async () => {
     const { user } = renderApp('/')
 
     await user.click(screen.getByRole('link', { name: 'Записаться' }))
@@ -18,7 +22,7 @@ describe('App routing', () => {
     expect(screen.getByRole('heading', { level: 1, name: 'Запись на звонок' })).toBeVisible()
   })
 
-  it('opens the owner stub from the home page', async () => {
+  it('opens the owner page from the home page', async () => {
     const { user } = renderApp('/')
 
     await user.click(screen.getByRole('link', { name: 'Я владелец' }))
