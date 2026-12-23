@@ -35,11 +35,16 @@ outputs = ["node_modules/.package-lock.json"]
 run = "npm ci --no-fund --no-audit"
 
 [tasks."install:e2e"]
-description = "Playwright and its Chromium"
 dir = "e2e"
 sources = ["package-lock.json"]
 outputs = ["node_modules/.package-lock.json"]
-run = ["npm ci --no-fund --no-audit", "npx playwright install chromium"]
+run = "npm ci --no-fund --no-audit"
+
+[tasks."install:chromium"]
+description = "Browser for the scenarios; does nothing if it is already there"
+dir = "e2e"
+depends = ["install:e2e"]
+run = "npx playwright install chromium"
 
 # --- codegen -----------------------------------------------------------------
 
@@ -142,7 +147,7 @@ run = "npm test"
 [tasks."test:e2e"]
 description = "Browser scenarios against the built jar (Playwright)"
 dir = "e2e"
-depends = ["build", "install:e2e"]
+depends = ["build", "install:chromium"]
 run = "npm test"
 
 [tasks.test]

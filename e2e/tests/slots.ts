@@ -1,13 +1,5 @@
 import { type APIRequestContext, expect, type Page } from '@playwright/test'
 
-export async function createEventType(
-  request: APIRequestContext,
-  eventType: { id: string; name: string; durationMinutes: number },
-) {
-  const response = await request.post('/api/event-types', { data: eventType })
-  expect(response.status()).toBe(201)
-}
-
 /**
  * The first free slot that starts tomorrow or later: it cannot start while the scenario is running,
  * whatever the day of the week and the time are now.
@@ -45,3 +37,8 @@ export const slotButtons = (page: Page) => page.getByRole('button', { name: /^\d
 
 export const slotButton = (page: Page, time: string) =>
   page.getByRole('button', { name: time, exact: true })
+
+export async function chooseSlot(page: Page, slot: { day: string; time: string }) {
+  await dayButton(page, slot.day).click()
+  await slotButton(page, slot.time).click()
+}

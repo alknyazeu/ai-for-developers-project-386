@@ -1,11 +1,7 @@
 import { expect, test } from '@playwright/test'
-import {
-  createEventType,
-  dayButton,
-  firstSlotFromTomorrow,
-  slotButton,
-  slotButtons,
-} from './slots.ts'
+import { createEventType } from './eventTypes.ts'
+import { emailField, introduce, nameField, submit } from './guestForm.ts'
+import { chooseSlot, dayButton, firstSlotFromTomorrow, slotButton, slotButtons } from './slots.ts'
 
 test('a guest books an event type of the owner, and the owner sees the booking', async ({
   page,
@@ -31,11 +27,9 @@ test('a guest books an event type of the owner, and the owner sees the booking',
     await page.goto('/')
     await page.getByRole('link', { name: 'Записаться' }).click()
     await page.getByRole('link', { name: /Запись к врачу/ }).click()
-    await dayButton(page, slot.day).click()
-    await slotButton(page, slot.time).click()
-    await page.getByRole('textbox', { name: 'Имя' }).fill('Анна Иванова')
-    await page.getByRole('textbox', { name: 'Email' }).fill('anna@example.com')
-    await page.getByRole('button', { name: 'Записаться' }).click()
+    await chooseSlot(page, slot)
+    await introduce(page, { name: 'Анна Иванова', email: 'anna@example.com' })
+    await submit(page)
     await expect(confirmed).toBeVisible()
   })
 
@@ -71,10 +65,8 @@ test('a guest whose slot has just been taken books another one', async ({ page, 
   const slot = await firstSlotFromTomorrow(request, 'conflict-call')
 
   await page.goto('/booking/conflict-call')
-  await dayButton(page, slot.day).click()
-  await slotButton(page, slot.time).click()
-  await page.getByRole('textbox', { name: 'Имя' }).fill('Борис')
-  await page.getByRole('textbox', { name: 'Email' }).fill('boris@example.com')
+  await chooseSlot(page, slot)
+  await introduce(page, { name: 'Борис', email: 'boris@example.com' })
 
   const rival = await request.post('/api/bookings', {
     data: {
@@ -85,7 +77,7 @@ test('a guest whose slot has just been taken books another one', async ({ page, 
     },
   })
   expect(rival.status()).toBe(201)
-  await page.getByRole('button', { name: 'Записаться' }).click()
+  await submit(page)
 
   await expect(page.getByText('Это время только что заняли. Выберите другое')).toBeVisible()
   await expect(dayButton(page, slot.day)).toHaveAttribute('aria-pressed', 'true')
@@ -93,8 +85,8 @@ test('a guest whose slot has just been taken books another one', async ({ page, 
   await expect(slotButton(page, slot.time)).toHaveCount(0)
 
   await slotButtons(page).first().click()
-  await expect(page.getByRole('textbox', { name: 'Имя' })).toHaveValue('Борис')
-  await expect(page.getByRole('textbox', { name: 'Email' })).toHaveValue('boris@example.com')
-  await page.getByRole('button', { name: 'Записаться' }).click()
+  await expect(nameField(page)).toHaveValue('Борис')
+  await expect(emailField(page)).toHaveValue('boris@example.com')
+  await submit(page)
   await expect(page.getByRole('heading', { name: 'Вы записаны' })).toBeVisible()
 })
