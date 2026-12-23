@@ -97,6 +97,18 @@ spotless {
     }
 }
 
+// The frontend is only in the jar: bootRun and tests must work without it (ADR-0004).
+tasks.bootJar {
+    val frontendDist = layout.projectDirectory.dir("../frontend/dist")
+    from(frontendDist) {
+        into("BOOT-INF/classes/static")
+    }
+    val indexHtml = frontendDist.file("index.html").asFile
+    doFirst {
+        check(indexHtml.exists()) { "No frontend in $indexHtml: run `mise run build`" }
+    }
+}
+
 tasks.withType<Test> {
     useJUnitPlatform()
 }

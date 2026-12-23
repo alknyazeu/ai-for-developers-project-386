@@ -122,11 +122,11 @@ description = "All tests"
 depends = ["test:*"]
 
 [tasks.build]
-description = "Build backend jar and frontend bundle"
+description = "Build one jar with the backend and the frontend"
 depends = ["gen", "install:frontend"]
 run = [
-  "cd backend && ./gradlew bootJar",
   "cd frontend && npm run build",
+  "cd backend && ./gradlew bootJar",
 ]
 
 [tasks.check]
