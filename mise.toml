@@ -108,6 +108,7 @@ run = "npm run typecheck"
 description = "Backend tests (JUnit)"
 dir = "backend"
 depends = ["gen"]
+wait_for = ["lint:backend"] # two Gradle processes must not write to backend/build at once
 run = "./gradlew test"
 
 [tasks."test:frontend"]
