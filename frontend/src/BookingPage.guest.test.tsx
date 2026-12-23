@@ -11,6 +11,7 @@ import {
 } from './test/bookings'
 import { catalogReplies, doctorVisit, slotsReply } from './test/eventTypes'
 import { chooseSlot, emailField, introduce, nameField, submitButton } from './test/guestForm'
+import { heldAnswer } from './test/heldAnswer'
 import { renderInTab } from './test/render'
 import { server } from './test/server'
 
@@ -103,12 +104,9 @@ describe('Booking page: guest details and confirmation', () => {
   })
 
   it('still shows the confirmation to a guest who left the form too early', async () => {
-    let answer = () => {}
-    const answered = new Promise<void>((resolve) => (answer = resolve))
+    const answer = heldAnswer(() => undefined)
     server.use(
-      http.post(BOOKINGS_PATH, async () => {
-        await answered
-      }),
+      http.post(BOOKINGS_PATH, answer.resolver),
       bookingSucceeds(doctorVisit, '2026-12-24T10:30:00+03:00'),
     )
     const { user } = renderInTab('/booking')
@@ -119,7 +117,7 @@ describe('Booking page: guest details and confirmation', () => {
 
     await user.click(screen.getByRole('button', { name: 'Другое время' }))
     await screen.findByRole('group', { name: 'День' })
-    answer()
+    answer.release()
 
     expect(await screen.findByRole('heading', { name: 'Вы записаны' })).toBeVisible()
     window.history.back()
@@ -186,14 +184,8 @@ describe('Booking page: guest details and confirmation', () => {
   })
 
   it('cannot be submitted twice while the server is answering', async () => {
-    let answer = () => {}
-    const answered = new Promise<void>((resolve) => (answer = resolve))
-    server.use(
-      http.post(BOOKINGS_PATH, async () => {
-        await answered
-        return HttpResponse.error()
-      }),
-    )
+    const answer = heldAnswer(() => HttpResponse.error())
+    server.use(http.post(BOOKINGS_PATH, answer.resolver))
     const { user } = renderInTab('/booking/doctor-visit')
     await chooseSlot(user)
     await introduce(user)
@@ -201,7 +193,7 @@ describe('Booking page: guest details and confirmation', () => {
     await user.click(submitButton())
 
     expect(submitButton()).toBeDisabled()
-    answer()
+    answer.release()
     await waitFor(() => expect(submitButton()).toBeEnabled())
   })
 })
