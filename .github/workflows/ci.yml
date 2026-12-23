@@ -35,3 +35,18 @@ jobs:
 
       - name: Checks
         run: mise run check
+
+  docker:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: jdx/mise-action@v5
+        with:
+          install: false # the image is built without mise tools
+
+      - name: Docker image
+        env:
+          MISE_TASK_RUN_AUTO_INSTALL: 'false'
+        run: mise run docker:check

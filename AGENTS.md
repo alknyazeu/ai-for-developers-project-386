@@ -10,6 +10,7 @@
 - `mise run check`: все проверки (lint, typecheck, test). Эту же команду запускает CI
 - `mise run dev`: бекенд (:8080) и фронтенд (:5173) как фоновые демоны. Управление: `mise daemons status|stop|logs`
 - `mise run build`: один `calendar.jar` с бекендом и фронтендом в `backend/build/libs/`
+- `mise run docker:check`: собрать образ и проверить запущенный контейнер. В `check` не входит, в CI это отдельный job
 - `mise run gen`: перегенерировать OpenAPI и клиент после правки `api/main.tsp`
 - `mise run format`: автоисправление форматирования (Spotless, oxfmt)
 - Один тест бекенда: `cd backend && ./gradlew test --tests 'io.hexlet.calendar.CalendarApplicationTests.pingRespondsOk'`

@@ -82,6 +82,17 @@ mise run build
 PORT=8080 mise exec -- java -jar backend/build/libs/calendar.jar
 ```
 
+### Docker
+
+Нужен только Docker, без mise и предварительной сборки:
+
+```bash
+docker build -t calendar .
+docker run --rm -p 8080:8080 calendar   # http://localhost:8080
+```
+
+Настройки передаются через `-e`, например `-e OWNER_TIME_ZONE=Europe/Warsaw`. Перезапуск контейнера удаляет типы встреч и записи.
+
 ### Настройки
 
 Бекенд читает их из переменных окружения при запуске. С неверным значением он не запускается и пишет, что исправить.
