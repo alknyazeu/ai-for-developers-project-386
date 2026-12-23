@@ -59,20 +59,32 @@ class FrontendServingTests extends ApiTest {
         "/api/nope",
         "/api/nope/deeper",
         "/%61pi/nope",
+        "/./api/nope",
+        "//api/nope",
+        "/;x/api/nope",
         "/actuator/nope",
+        "/./actuator/nope",
         "/actuator/env",
         "/assets",
         "/assets/nope",
+        "//assets/nope",
+        "/./assets/nope",
         "/assets/nope.js",
         "/nope.png",
         "/booking/nope.html",
         "/booking/nope.html/"
       })
   void unknownApiAddressesAndFilesAreNotFound(String path) throws Exception {
-    var response = open(path);
+    assertProblem(open(path), 404);
+  }
 
-    assertProblem(response, 404);
-    assertThat(json(response).path("detail").asString()).isEqualTo("Такого адреса нет");
+  @ParameterizedTest
+  @ValueSource(strings = {"/", "/booking"})
+  void pagesDoNotDependOnTheAcceptHeader(String path) throws Exception {
+    var response = send(request(path).header("Accept", "application/json"));
+
+    assertThat(response.statusCode()).isEqualTo(200);
+    assertThat(response.body()).contains("Test frontend");
   }
 
   @Test

@@ -79,7 +79,7 @@ mise tasks          # все задачи
 
 ```bash
 mise run build
-PORT=8080 mise exec -- java -jar backend/build/libs/calendar-0.0.1-SNAPSHOT.jar
+PORT=8080 mise exec -- java -jar backend/build/libs/calendar.jar
 ```
 
 ### Настройки

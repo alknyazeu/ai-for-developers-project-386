@@ -99,6 +99,7 @@ spotless {
 
 // The frontend is only in the jar: bootRun and tests must work without it (ADR-0004).
 tasks.bootJar {
+    archiveFileName = "calendar.jar"
     val frontendDist = layout.projectDirectory.dir("../frontend/dist")
     from(frontendDist) {
         into("BOOT-INF/classes/static")

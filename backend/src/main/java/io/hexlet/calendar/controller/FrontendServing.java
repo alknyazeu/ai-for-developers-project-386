@@ -46,9 +46,12 @@ class FrontendServing implements WebMvcConfigurer {
 
   private static class PageResolver extends PathResourceResolver {
 
-    /** The API, the actuator, and files: their last part has a dot. */
+    /**
+     * The API, the actuator, and files: their last part has a dot. The path may still begin with
+     * {@code ./} or a second slash.
+     */
     private static final Pattern NOT_A_PAGE =
-        Pattern.compile("(api|actuator)(/.*)?|(.*/)?[^/]*\\.[^/]*/?");
+        Pattern.compile("[./]*(api|actuator|assets)(/.*)?|(.*/)?[^/]*\\.[^/]*/?");
 
     @Override
     protected @Nullable Resource getResource(String path, Resource location) throws IOException {
