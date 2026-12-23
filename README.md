@@ -104,12 +104,14 @@ docker run --rm -p 8080:8080 calendar   # http://localhost:8080
 Управлять сервисом можно из Claude Code через [MCP-сервер Render](https://render.com/docs/mcp-server). Он уже описан в `.mcp.json`, нужен только ключ:
 
 1. Создайте ключ в [настройках аккаунта Render](https://dashboard.render.com/u/settings#api-keys). Он даёт доступ ко всему аккаунту: не записывайте его в файлы репозитория.
-2. Передайте его через окружение и запустите Claude Code из того же терминала:
+2. Передайте его через окружение и запустите Claude Code из того же терминала. Команда `read` спросит ключ, не показывая его, и он не попадёт в историю команд:
 
    ```bash
-   export RENDER_API_KEY=<ключ>
+   read -rs "RENDER_API_KEY?Ключ Render: " && export RENDER_API_KEY   # zsh; в bash: read -rsp "Ключ Render: " RENDER_API_KEY
    claude
    ```
+
+   Переменная живёт только в этом окне терминала: в новом окне команду нужно повторить.
 
 3. При первом запуске одобрите сервер `render`. Команда `/mcp` покажет, что он подключён.
 
