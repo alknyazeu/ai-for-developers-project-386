@@ -1,6 +1,6 @@
 import { screen, within } from '@testing-library/react'
 import { delay, http, HttpResponse } from 'msw'
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { describe, expect, it } from 'vitest'
 import {
   call,
   catalogReplies,
@@ -19,8 +19,6 @@ const slotsIn = (group: string) =>
     .map((button) => button.textContent)
 
 describe('Booking page: slots of an event type', () => {
-  afterEach(() => vi.unstubAllEnvs())
-
   it('opens from the catalog and leads back to it', async () => {
     server.use(
       catalogReplies([doctorVisit, call]),
@@ -110,18 +108,6 @@ describe('Booking page: slots of an event type', () => {
     expect(await screen.findByText(`Some/Zone (${label})`)).toBeVisible()
   })
 
-  it.each(['Pacific/Honolulu', 'Pacific/Kiritimati'])(
-    'does not depend on the time zone of the browser (%s)',
-    async (browserTimeZone) => {
-      vi.stubEnv('TZ', browserTimeZone)
-      server.use(slotsReply(doctorVisit, { starts: { '2026-12-24': ['09:00'] } }))
-      renderApp('/booking/doctor-visit')
-
-      expect(await screen.findByRole('button', { name: 'четверг, 24 декабря' })).toBeEnabled()
-      expect(slotsIn('До полудня')).toEqual(['09:00'])
-    },
-  )
-
   it('says that there is no free time in the whole window', async () => {
     server.use(slotsReply(doctorVisit, { starts: {} }))
     renderApp('/booking/doctor-visit')
@@ -141,6 +127,13 @@ describe('Booking page: slots of an event type', () => {
       'href',
       '/booking',
     )
+  })
+
+  it('treats a malformed id as an unknown event type without asking the server', async () => {
+    renderApp('/booking/a%2Fb')
+
+    expect(await screen.findByText('Такого типа встречи нет')).toBeVisible()
+    expect(screen.queryByRole('button', { name: 'Повторить' })).not.toBeInTheDocument()
   })
 
   it('lets the guest retry after a failure', async () => {

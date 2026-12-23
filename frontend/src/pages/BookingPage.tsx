@@ -1,23 +1,11 @@
-import { Stack, Title } from '@mantine/core'
-import EventTypeCatalog from '../eventTypes/EventTypeCatalog'
-import { useEventTypeCatalog } from '../eventTypes/useEventTypeCatalog'
-import LoadedContent from '../loading/LoadedContent'
+import { useParams } from 'react-router'
+import CatalogStep from '../booking/CatalogStep'
+import SlotStep from '../booking/SlotStep'
 
+/** One page with two addresses: `/booking` and `/booking/:eventTypeId`. */
 export default function BookingPage() {
-  const { loaded, reload } = useEventTypeCatalog()
+  const { eventTypeId } = useParams()
 
-  return (
-    <Stack maw={560} mx="auto">
-      <Title order={1}>Запись на звонок</Title>
-      <LoadedContent loaded={loaded} onRetry={reload}>
-        {(eventTypes) => (
-          <EventTypeCatalog
-            audience="guest"
-            eventTypes={eventTypes}
-            emptyText="Пока записаться не на что: владелец ещё не добавил типы встреч"
-          />
-        )}
-      </LoadedContent>
-    </Stack>
-  )
+  if (eventTypeId === undefined) return <CatalogStep />
+  return <SlotStep key={eventTypeId} eventTypeId={eventTypeId} />
 }

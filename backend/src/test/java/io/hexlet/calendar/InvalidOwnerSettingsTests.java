@@ -25,6 +25,8 @@ class InvalidOwnerSettingsTests {
         "WORKING_DAYS=MONDAY,FUNDAY | WORKING_DAYS: unknown day 'FUNDAY'",
         "WORKING_HOURS_START=9 | WORKING_HOURS_START: '9' is not a time like 09:00",
         "WORKING_HOURS_END=24:00 | WORKING_HOURS_END: '24:00' is not a time like 09:00",
+        "WORKING_HOURS_END=23:59:59 | WORKING_HOURS_END: '23:59:59' is not a time like 09:00",
+        "WORKING_HOURS_START=17:50 | WORKING_HOURS_START 17:50 and WORKING_HOURS_END 18:00: at least",
         "WORKING_HOURS_START=18:00 | WORKING_HOURS_START 18:00 must be before WORKING_HOURS_END",
         "WORKING_HOURS_START=22:00 | WORKING_HOURS_START 22:00 must be before WORKING_HOURS_END"
       })

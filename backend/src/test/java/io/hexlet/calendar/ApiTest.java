@@ -42,7 +42,7 @@ abstract class ApiTest {
   @Autowired MovableClock clock;
 
   @BeforeEach
-  void clearStorage() {
+  void resetDataAndTime() {
     eventTypeCatalog.clear();
     clock.moveTo("2026-12-23T08:00:00+03:00");
   }

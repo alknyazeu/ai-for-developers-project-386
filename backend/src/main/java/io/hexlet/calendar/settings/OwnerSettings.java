@@ -1,9 +1,12 @@
 package io.hexlet.calendar.settings;
 
+import io.hexlet.calendar.service.SlotGrid;
 import java.time.DateTimeException;
 import java.time.DayOfWeek;
 import java.time.LocalTime;
 import java.time.ZoneId;
+import java.time.format.DateTimeFormatter;
+import java.time.format.ResolverStyle;
 import java.util.EnumSet;
 import java.util.List;
 import java.util.Locale;
@@ -16,6 +19,9 @@ import org.springframework.boot.context.properties.ConfigurationProperties;
  */
 @ConfigurationProperties("owner")
 public class OwnerSettings {
+
+  private static final DateTimeFormatter HOURS_AND_MINUTES =
+      DateTimeFormatter.ofPattern("HH:mm").withResolverStyle(ResolverStyle.STRICT);
 
   private final ZoneId timeZone;
   private final WorkingHours workingHours;
@@ -30,6 +36,11 @@ public class OwnerSettings {
           "WORKING_HOURS_START %s must be before WORKING_HOURS_END %s".formatted(start, end));
     }
     this.workingHours = new WorkingHours(parseDays(workingDays), start, end);
+    if (this.workingHours.minutes() < SlotGrid.STEP_MINUTES) {
+      throw new IllegalArgumentException(
+          "WORKING_HOURS_START %s and WORKING_HOURS_END %s: at least %d minutes are needed"
+              .formatted(start, end, SlotGrid.STEP_MINUTES));
+    }
   }
 
   public ZoneId timeZone() {
@@ -72,7 +83,7 @@ public class OwnerSettings {
 
   private static LocalTime parseTime(String variable, String text) {
     try {
-      return LocalTime.parse(text);
+      return LocalTime.parse(text, HOURS_AND_MINUTES);
     } catch (DateTimeException e) {
       throw new IllegalArgumentException(
           "%s: '%s' is not a time like 09:00".formatted(variable, text));

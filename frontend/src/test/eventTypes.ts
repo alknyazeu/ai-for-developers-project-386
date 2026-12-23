@@ -66,7 +66,7 @@ export const creationFindsInvalid = (errors: FieldError[]) =>
 
 const slotsPath = (eventTypeId: string) => `${EVENT_TYPES_PATH}/${eventTypeId}/slots`
 
-type FreeTime = {
+type SlotsByDay = {
   /** Local start times by date; the other days of the window have no slots. */
   starts: Record<string, string[]>
   timeZone?: string
@@ -75,8 +75,8 @@ type FreeTime = {
 }
 
 /** Answer for the booking window from Wednesday 23 December 2026 to 5 January 2027. */
-export function slotsReply(eventType: EventType, freeTime: FreeTime) {
-  const { starts, timeZone = 'Europe/Minsk', offsets = {} } = freeTime
+export function slotsReply(eventType: EventType, slotsByDay: SlotsByDay) {
+  const { starts, timeZone = 'Europe/Minsk', offsets = {} } = slotsByDay
   const days = Array.from({ length: 14 }, (_, index) => {
     const date = new Date(Date.UTC(2026, 11, 23 + index)).toISOString().slice(0, 10)
     const at = (time: string) => `${date}T${time}:00${offsets[date] ?? '+03:00'}`

@@ -19,6 +19,9 @@ export const initialFields: EventTypeFields = {
 
 export const isField = (name: string): name is keyof EventTypeFields => name in initialFields
 
+export const isEventTypeId = (text: string) =>
+  text.length <= 50 && /^[a-z0-9]+(-[a-z0-9]+)*$/.test(text)
+
 /**
  * Simple checks that need no request. The server repeats them with the same texts and also checks
  * what only it knows: whether the id is taken.
@@ -26,7 +29,7 @@ export const isField = (name: string): name is keyof EventTypeFields => name in 
 export function checkFields(fields: EventTypeFields): EventTypeFieldErrors {
   const errors: EventTypeFieldErrors = {}
 
-  if (fields.id.length > 50 || !/^[a-z0-9]+(-[a-z0-9]+)*$/.test(fields.id)) {
+  if (!isEventTypeId(fields.id)) {
     errors.id = 'Строчные латинские буквы, цифры и дефисы между ними, не больше 50 символов'
   }
 

@@ -17,12 +17,11 @@ class SlotsApiTests extends ApiTest {
     createEventType("half-hour", 30);
     createEventType("three-quarters", 45);
     createEventType("whole-day", 540);
+    clock.moveTo("2026-12-23T08:00:00+03:00");
   }
 
   @Test
   void answerHasTheEventTypeTheTimeZoneAnd14Days() throws Exception {
-    clock.moveTo("2026-12-23T08:00:00+03:00");
-
     var response = get("/api/event-types/half-hour/slots");
 
     assertThat(response.statusCode()).isEqualTo(200);
@@ -57,8 +56,6 @@ class SlotsApiTests extends ApiTest {
 
   @Test
   void slotsStartEvery15MinutesAndFitIntoWorkingHours() throws Exception {
-    clock.moveTo("2026-12-23T08:00:00+03:00");
-
     var halfHour = starts(slots("half-hour"), "2026-12-24");
     assertThat(halfHour).hasSize(35).startsWith("09:00", "09:15", "09:30").endsWith("17:30");
 
@@ -70,8 +67,6 @@ class SlotsApiTests extends ApiTest {
 
   @Test
   void weekendHasNoSlots() throws Exception {
-    clock.moveTo("2026-12-23T08:00:00+03:00");
-
     var body = slots("half-hour");
 
     var emptyDays = new ArrayList<String>();

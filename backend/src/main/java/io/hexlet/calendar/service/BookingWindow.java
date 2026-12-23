@@ -11,26 +11,26 @@ import java.util.ArrayList;
 import java.util.List;
 import org.springframework.stereotype.Component;
 
-/** Slots that a guest can book now, for every day of the booking window. */
+/** Today and the next 13 days of the owner, with the slots that a guest can book now. */
 @Component
-public class FreeSlots {
+public class BookingWindow {
 
-  private static final int BOOKING_WINDOW_DAYS = 14;
+  private static final int DAYS = 14;
 
   private final OwnerSettings settings;
   private final Clock clock;
 
-  FreeSlots(OwnerSettings settings, Clock clock) {
+  BookingWindow(OwnerSettings settings, Clock clock) {
     this.settings = settings;
     this.clock = clock;
   }
 
   /** Days without slots are present too, with an empty list. */
-  public List<DaySlots> of(EventType eventType) {
+  public List<DaySlots> slots(EventType eventType) {
     var now = clock.instant();
     var today = now.atZone(settings.timeZone()).toLocalDate();
     return today
-        .datesUntil(today.plusDays(BOOKING_WINDOW_DAYS))
+        .datesUntil(today.plusDays(DAYS))
         .map(date -> new DaySlots(date, slotsOf(date, eventType.getDurationMinutes(), now)))
         .toList();
   }

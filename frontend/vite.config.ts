@@ -13,6 +13,8 @@ export default defineConfig({
   },
   test: {
     environment: 'jsdom',
+    // West of UTC, where a careless date conversion shows the previous day (ADR-0006).
+    env: { TZ: 'Pacific/Honolulu' },
     setupFiles: ['./src/test/setup.ts'],
   },
 })
