@@ -34,6 +34,13 @@ sources = ["package-lock.json"]
 outputs = ["node_modules/.package-lock.json"]
 run = "npm ci --no-fund --no-audit"
 
+[tasks."install:e2e"]
+description = "Playwright and its Chromium"
+dir = "e2e"
+sources = ["package-lock.json"]
+outputs = ["node_modules/.package-lock.json"]
+run = ["npm ci --no-fund --no-audit", "npx playwright install chromium"]
+
 # --- codegen -----------------------------------------------------------------
 
 [tasks.gen]
@@ -83,6 +90,12 @@ dir = "frontend"
 depends = ["install:frontend"]
 run = "npm run lint"
 
+[tasks."lint:e2e"]
+description = "oxlint and oxfmt are taken from the frontend"
+dir = "e2e"
+depends = ["install:frontend"]
+run = "oxlint --deny-warnings && oxfmt --check"
+
 [tasks."lint:agents"]
 description = "Lint AGENTS.md / CLAUDE.md"
 run = "agnix --strict ."
@@ -96,13 +109,22 @@ description = "Auto-fix formatting"
 run = [
   "cd backend && ./gradlew spotlessApply",
   "cd frontend && npm run format",
+  "cd e2e && oxfmt && oxlint --fix",
 ]
 
-[tasks.typecheck]
-description = "TypeScript type check"
+[tasks."typecheck:frontend"]
 dir = "frontend"
 depends = ["gen", "install:frontend"]
 run = "npm run typecheck"
+
+[tasks."typecheck:e2e"]
+dir = "e2e"
+depends = ["install:e2e"]
+run = "npm run typecheck"
+
+[tasks.typecheck]
+description = "TypeScript type check"
+depends = ["typecheck:*"]
 
 [tasks."test:backend"]
 description = "Backend tests (JUnit)"
@@ -117,6 +139,12 @@ dir = "frontend"
 depends = ["gen", "install:frontend"]
 run = "npm test"
 
+[tasks."test:e2e"]
+description = "Browser scenarios against the built jar (Playwright)"
+dir = "e2e"
+depends = ["build", "install:e2e"]
+run = "npm test"
+
 [tasks.test]
 description = "All tests"
 depends = ["test:*"]
@@ -124,6 +152,8 @@ depends = ["test:*"]
 [tasks.build]
 description = "Build one jar with the backend and the frontend"
 depends = ["gen", "install:frontend"]
+# They write to the same directories as the build.
+wait_for = ["lint:backend", "test:backend", "typecheck:frontend"]
 run = [
   "cd frontend && npm run build",
   "cd backend && ./gradlew bootJar",

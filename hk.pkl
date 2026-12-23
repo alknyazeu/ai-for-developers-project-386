@@ -8,6 +8,12 @@ local linters = new Mapping<String, Step> {
   ["oxfmt"] = (Builtins.oxfmt) {
     dir = "frontend"
   }
+  ["oxlint-e2e"] = (Builtins.ox_lint) {
+    dir = "e2e"
+  }
+  ["oxfmt-e2e"] = (Builtins.oxfmt) {
+    dir = "e2e"
+  }
   ["spotless"] {
     glob = List("**/*.java", "*.gradle.kts")
     dir = "backend"

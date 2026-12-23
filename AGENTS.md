@@ -14,6 +14,7 @@
 - `mise run gen`: перегенерировать OpenAPI и клиент после правки `api/main.tsp`
 - `mise run format`: автоисправление форматирования (Spotless, oxfmt)
 - Один тест бекенда: `cd backend && ./gradlew test --tests 'io.hexlet.calendar.CalendarApplicationTests.pingRespondsOk'`
+- `mise run test:e2e`: собрать jar и запустить только браузерные сценарии. Отчёт об упавших: `cd e2e && npx playwright show-report`
 - Тесты фронтенда (Vitest + Testing Library): `cd frontend && npx vitest run src/App.test.tsx -t 'renders the home page'`
 
 ## Устройство
@@ -29,6 +30,7 @@
 - API-тесты наследуют `ApiTest`: всё приложение на случайном порту, перед каждым тестом данные очищаются, время задаёт `clock.moveTo(...)`. Новое хранилище нужно добавить в эту очистку
 - Тесты фронтенда рендерят всё приложение через `renderApp(path)` (или `renderInTab(path)`, если нужны история браузера и перезагрузка), ответы сервера подменяет MSW (`src/test/`). Запрос без описанного ответа завершается ошибкой
 - В jar фронтенд раздаёт `FrontendServing`; какие адреса получают `index.html`, а какие 404, решает ADR-0004. Тесты раздачи берут заглушку из `src/test/resources/static/`
+- Браузерные сценарии (Playwright, пакет `e2e/`) проверяют только сквозные пути против собранного jar, правила проверяют API-тесты (ADR-0005). Сервер один на прогон, поэтому каждый сценарий создаёт **Типы встреч** со своими id и берёт **Слот** через `firstSlotFromTomorrow`
 - Данные хранятся только в памяти процесса, БД нет
 
 ## Правила
