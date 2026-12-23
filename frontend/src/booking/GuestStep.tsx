@@ -1,5 +1,5 @@
 import { Alert, Anchor, Button, Stack, Text, TextInput, Title } from '@mantine/core'
-import { type SubmitEvent, useState } from 'react'
+import { type SubmitEvent, useEffect, useRef, useState } from 'react'
 import { type Booking, bookingsCreate } from '../api/generated'
 import { type FieldErrors, useFields } from '../forms/useFields'
 import BookedTime from './BookedTime'
@@ -8,7 +8,7 @@ import type { ChosenSlot } from './bookingSteps'
 type GuestStepProps = {
   slot: ChosenSlot
   onOtherTime: () => void
-  onBooked: (booking: Booking) => void
+  onBooked: (booking: Booking, leftForm: boolean) => void
 }
 
 type GuestFields = { guestName: string; guestEmail: string }
@@ -34,13 +34,21 @@ export default function GuestStep({ slot, onOtherTime, onBooked }: GuestStepProp
   const form = useFields<GuestFields>({ guestName: '', guestEmail: '' }, checkGuest)
   const [failure, setFailure] = useState<string>()
   const [sending, setSending] = useState(false)
+  const onScreen = useRef(false)
+
+  useEffect(() => {
+    onScreen.current = true
+    return () => {
+      onScreen.current = false
+    }
+  }, [])
 
   async function book() {
     const { data, error } = await bookingsCreate({
       body: { eventTypeId: slot.eventType.id, startsAt: slot.startsAt, ...form.fields },
     })
     if (data) {
-      onBooked(data)
+      onBooked(data, !onScreen.current)
       return
     }
     switch (error?.code) {

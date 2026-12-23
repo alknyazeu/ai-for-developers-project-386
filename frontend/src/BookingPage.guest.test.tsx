@@ -109,15 +109,37 @@ describe('Booking page: guest details and confirmation', () => {
     const { user } = renderInTab('/booking/doctor-visit')
     await chooseSlot(user)
     await introduce(user)
-    const steps = window.history.length
 
     await user.click(submit())
     await screen.findByRole('heading', { name: 'Вы записаны' })
 
-    expect(window.history.length).toBe(steps)
     window.history.back()
     expect(await screen.findByRole('group', { name: 'День' })).toBeVisible()
     expect(screen.queryByRole('textbox', { name: 'Имя' })).not.toBeInTheDocument()
+  })
+
+  it('still shows the confirmation to a guest who left the form too early', async () => {
+    let answer = () => {}
+    const answered = new Promise<void>((resolve) => (answer = resolve))
+    server.use(
+      http.post(BOOKINGS_PATH, async () => {
+        await answered
+      }),
+      bookingSucceeds(doctorVisit, '2026-12-24T10:30:00+03:00'),
+    )
+    const { user } = renderInTab('/booking')
+    await user.click(await screen.findByRole('link', { name: /Запись к врачу/ }))
+    await chooseSlot(user)
+    await introduce(user)
+    await user.click(submit())
+
+    await user.click(screen.getByRole('button', { name: 'Другое время' }))
+    await screen.findByRole('group', { name: 'День' })
+    answer()
+
+    expect(await screen.findByRole('heading', { name: 'Вы записаны' })).toBeVisible()
+    window.history.back()
+    expect(await screen.findByRole('group', { name: 'День' })).toBeVisible()
   })
 
   it('checks the form on submit and clears the error of a field being edited', async () => {

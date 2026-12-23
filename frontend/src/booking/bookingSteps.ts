@@ -12,18 +12,26 @@ type StepState = { chosenSlot: ChosenSlot } | { booking: Booking } | null
 export function useBookingSteps() {
   const state = useLocation().state as StepState
   const navigate = useNavigate()
-  const go = (step: StepState, replace = false) => void navigate('.', { state: step, replace })
 
   return {
     chosenSlot: state && 'chosenSlot' in state ? state.chosenSlot : undefined,
     booking: state && 'booking' in state ? state.booking : undefined,
 
-    toGuestDetails: (chosenSlot: ChosenSlot) => go({ chosenSlot }),
+    toGuestDetails: (chosenSlot: ChosenSlot) =>
+      void navigate('.', { state: { chosenSlot } satisfies StepState }),
 
     /** The same as "Back" in the browser: the form is always opened from the slots. */
     backToSlots: () => void navigate(-1),
 
-    /** Takes the place of the form, so that "Back" does not lead to it. */
-    toConfirmation: (booking: Booking) => go({ booking }, true),
+    /**
+     * Takes the place of the form, so that "Back" does not lead to it. If the guest left the form
+     * before the answer came, there is nothing to replace, but the confirmation is still shown: it
+     * is the only trace of the booking.
+     */
+    toConfirmation: (booking: Booking, leftForm: boolean) =>
+      void navigate(`/booking/${booking.eventType.id}`, {
+        state: { booking } satisfies StepState,
+        replace: !leftForm,
+      }),
   }
 }

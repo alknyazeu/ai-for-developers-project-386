@@ -152,6 +152,14 @@ class BookingsApiTests extends ApiTest {
     assertStarted(book("half-hour", at("11:00")));
   }
 
+  @Test
+  void takenTimeThatHasStartedIsReportedAsStarted() throws Exception {
+    assertCreated(book("half-hour", at("10:00")));
+    clock.moveTo("2026-12-24T10:00:00+03:00");
+
+    assertStarted(post(PATH, booking(Map.of("guestEmail", "boris@example.com"))));
+  }
+
   @ParameterizedTest
   @ValueSource(
       strings = {
@@ -236,7 +244,7 @@ class BookingsApiTests extends ApiTest {
   }
 
   @ParameterizedTest
-  @ValueSource(strings = {"a@b", "a b@c.d", "@b.c", "a@@b.c", "a@b.", "a@.c "})
+  @ValueSource(strings = {"a@b", "a b@c.d", "@b.c", "a@@b.c", "a@b.", "a@.c ", "a\u00a0b@c.d"})
   void malformedEmailIsRejected(String email) throws Exception {
     assertThat(fieldErrors(post(PATH, booking(Map.of("guestEmail", email)))))
         .containsOnlyKeys("guestEmail");

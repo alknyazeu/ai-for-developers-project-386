@@ -61,7 +61,7 @@ public class Bookings {
       throw new SlotUnavailableException(SlotUnavailableException.Reason.STARTED);
     }
     var slot =
-        window.days(eventType, now).stream()
+        window.possibleSlots(eventType, now).stream()
             .flatMap(day -> day.getSlots().stream())
             .filter(candidate -> candidate.getStartsAt().isEqual(startsAt))
             .findFirst()
@@ -83,7 +83,7 @@ public class Bookings {
 
   /** All days of the booking window with the slots that can be booked now. */
   public synchronized List<DaySlots> freeSlots(EventType eventType) {
-    return window.days(eventType, clock.instant()).stream()
+    return window.possibleSlots(eventType, clock.instant()).stream()
         .map(day ->
             new DaySlots(day.getDate(), day.getSlots().stream().filter(this::isFree).toList()))
         .toList();

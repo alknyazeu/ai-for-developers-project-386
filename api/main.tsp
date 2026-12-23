@@ -69,7 +69,8 @@ model GuestDetails {
   guestName: string;
 
   @maxLength(254)
-  @pattern("^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$")
+  /** В Java `\s` не включает неразрывный пробел, поэтому он назван отдельно. */
+  @pattern("^[^\\s\\u00a0@]+@[^\\s\\u00a0@]+\\.[^\\s\\u00a0@]+$")
   guestEmail: string;
 }
 

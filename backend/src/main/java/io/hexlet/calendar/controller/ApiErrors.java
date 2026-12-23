@@ -11,6 +11,7 @@ import io.hexlet.calendar.service.NotASlotException;
 import io.hexlet.calendar.service.SlotUnavailableException;
 import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import org.jspecify.annotations.Nullable;
 import org.slf4j.Logger;
@@ -73,30 +74,29 @@ class ApiErrors extends ResponseEntityExceptionHandler {
 
   @ExceptionHandler
   ResponseEntity<Object> handleSlotUnavailable(SlotUnavailableException exception) {
+    return switch (exception.reason()) {
+      case TAKEN ->
+          slotUnavailable(
+              SlotUnavailableProblem.CodeEnum.SLOT_TAKEN,
+              "Это время только что заняли. Выберите другое");
+      case STARTED ->
+          slotUnavailable(
+              SlotUnavailableProblem.CodeEnum.SLOT_STARTED,
+              "Это время уже прошло, выберите другое");
+    };
+  }
+
+  private static ResponseEntity<Object> slotUnavailable(
+      SlotUnavailableProblem.CodeEnum code, String detail) {
     var status = HttpStatus.CONFLICT;
-    var title = status.getReasonPhrase();
     return problem(
-        status,
-        switch (exception.reason()) {
-          case TAKEN ->
-              new SlotUnavailableProblem(
-                  title,
-                  status.value(),
-                  "Это время только что заняли. Выберите другое",
-                  SlotUnavailableProblem.CodeEnum.SLOT_TAKEN);
-          case STARTED ->
-              new SlotUnavailableProblem(
-                  title,
-                  status.value(),
-                  "Это время уже прошло, выберите другое",
-                  SlotUnavailableProblem.CodeEnum.SLOT_STARTED);
-        });
+        status, new SlotUnavailableProblem(status.getReasonPhrase(), status.value(), detail, code));
   }
 
   @ExceptionHandler
-  ResponseEntity<Object> handleNotASlot(NotASlotException exception) {
-    return validationProblem(
-        List.of(new FieldError("startsAt", "На это время записаться нельзя, выберите другое")));
+  ResponseEntity<Object> handleNotASlot(NotASlotException exception, Locale locale) {
+    var message = messages.getMessage("NotASlot.createBooking.startsAt", null, locale);
+    return validationProblem(List.of(new FieldError("startsAt", message)));
   }
 
   @ExceptionHandler

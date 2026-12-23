@@ -25,8 +25,12 @@ class BookingWindow {
     this.settings = settings;
   }
 
-  /** Slots that have not started yet. Days without slots are present too, with an empty list. */
-  List<DaySlots> days(EventType eventType, Instant now) {
+  /**
+   * Times where slots may be: not started yet, but maybe taken. They are slots in the sense of the
+   * glossary only after {@link Bookings} has removed the taken ones. Days without slots are present
+   * too, with an empty list.
+   */
+  List<DaySlots> possibleSlots(EventType eventType, Instant now) {
     var today = now.atZone(settings.timeZone()).toLocalDate();
     return today
         .datesUntil(today.plusDays(DAYS))

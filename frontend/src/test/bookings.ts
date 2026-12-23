@@ -40,25 +40,16 @@ export const bookingFindsInvalid = (errors: FieldError[]) =>
     } satisfies ValidationProblem),
   )
 
-export const bookingFindsSlotTaken = () =>
+const bookingFindsSlotUnavailable = (code: SlotUnavailableProblem['code'], detail: string) =>
   http.post(BOOKINGS_PATH, () =>
-    problem(409, {
-      title: 'Conflict',
-      status: 409,
-      detail: 'Это время только что заняли. Выберите другое',
-      code: 'slot-taken',
-    } satisfies SlotUnavailableProblem),
+    problem(409, { title: 'Conflict', status: 409, detail, code } satisfies SlotUnavailableProblem),
   )
 
+export const bookingFindsSlotTaken = () =>
+  bookingFindsSlotUnavailable('slot-taken', 'Это время только что заняли. Выберите другое')
+
 export const bookingFindsSlotStarted = () =>
-  http.post(BOOKINGS_PATH, () =>
-    problem(409, {
-      title: 'Conflict',
-      status: 409,
-      detail: 'Это время уже прошло, выберите другое',
-      code: 'slot-started',
-    } satisfies SlotUnavailableProblem),
-  )
+  bookingFindsSlotUnavailable('slot-started', 'Это время уже прошло, выберите другое')
 
 export const bookingFindsNoEventType = () =>
   http.post(BOOKINGS_PATH, () =>
