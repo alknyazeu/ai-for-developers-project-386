@@ -2,6 +2,7 @@ package io.hexlet.calendar;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import io.hexlet.calendar.service.Bookings;
 import io.hexlet.calendar.service.EventTypeCatalog;
 import java.io.IOException;
 import java.net.URI;
@@ -10,6 +11,8 @@ import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
+import java.util.TreeMap;
 import org.junit.jupiter.api.BeforeEach;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -38,11 +41,13 @@ abstract class ApiTest {
   @LocalServerPort private int port;
 
   @Autowired private EventTypeCatalog eventTypeCatalog;
+  @Autowired private Bookings bookings;
 
   @Autowired MovableClock clock;
 
   @BeforeEach
   void resetDataAndTime() {
+    bookings.clear();
     eventTypeCatalog.clear();
     clock.moveTo("2026-12-23T08:00:00+03:00");
   }
@@ -100,6 +105,19 @@ abstract class ApiTest {
         .hasValueSatisfying(type -> assertThat(type).startsWith("application/problem+json"));
     assertThat(json(response).path("status").asInt()).isEqualTo(status);
     assertThat(json(response).path("title").asString()).isNotEmpty();
+  }
+
+  /** Field name to message; fails if a field is reported twice. */
+  static Map<String, String> fieldErrors(HttpResponse<String> response) {
+    assertProblem(response, 400);
+    var errors = json(response).path("errors");
+    assertThat(errors.isArray()).isTrue();
+    var result = new TreeMap<String, String>();
+    for (var error : errors) {
+      assertThat(result.put(error.path("field").asString(), error.path("message").asString()))
+          .isNull();
+    }
+    return result;
   }
 
   static JsonNode json(HttpResponse<String> response) {

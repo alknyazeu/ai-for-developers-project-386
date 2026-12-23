@@ -1,5 +1,6 @@
 package io.hexlet.calendar.controller;
 
+import io.hexlet.calendar.api.model.CreateBooking;
 import io.hexlet.calendar.api.model.EventType;
 import java.lang.reflect.Type;
 import org.jspecify.annotations.Nullable;
@@ -21,7 +22,7 @@ class RequestTrimming extends RequestBodyAdviceAdapter {
       MethodParameter parameter,
       Type targetType,
       Class<? extends HttpMessageConverter<?>> converterType) {
-    return targetType == EventType.class;
+    return targetType == EventType.class || targetType == CreateBooking.class;
   }
 
   @Override
@@ -35,6 +36,10 @@ class RequestTrimming extends RequestBodyAdviceAdapter {
       eventType.setName(trim(eventType.getName()));
       var description = trim(eventType.getDescription());
       eventType.setDescription(description == null || description.isEmpty() ? null : description);
+    }
+    if (body instanceof CreateBooking booking) {
+      booking.setGuestName(trim(booking.getGuestName()));
+      booking.setGuestEmail(trim(booking.getGuestEmail()));
     }
     return body;
   }

@@ -62,6 +62,37 @@ model EventTypeSlots {
   days: DaySlots[];
 }
 
+model GuestDetails {
+  @minLength(1)
+  @maxLength(100)
+  @pattern("^[^\\r\\n]+$")
+  guestName: string;
+
+  @maxLength(254)
+  @pattern("^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$")
+  guestEmail: string;
+}
+
+model CreateBooking {
+  eventTypeId: EventTypeId;
+
+  /** Начало слота с любым смещением: сравниваются моменты времени. */
+  startsAt: offsetDateTime;
+
+  ...GuestDetails;
+}
+
+model Booking {
+  eventType: EventType;
+  startsAt: offsetDateTime;
+  endsAt: offsetDateTime;
+
+  /** Часовой пояс владельца, имя IANA. */
+  timeZone: string;
+
+  ...GuestDetails;
+}
+
 model FieldError {
   field: string;
   message: string;
@@ -93,6 +124,12 @@ model EventTypeNotFoundProblem {
   ...Problem<404, "event-type-not-found">;
 }
 
+/** `slot-taken`: время занято; `slot-started`: время уже прошло. */
+@error
+model SlotUnavailableProblem {
+  ...Problem<409, "slot-taken" | "slot-started">;
+}
+
 @route("/event-types")
 @tag("event-types")
 interface EventTypes {
@@ -111,4 +148,23 @@ interface EventTypes {
   @get
   @summary("Свободные слоты типа встречи по дням окна записи")
   slots(@path eventTypeId: string): EventTypeSlots | EventTypeNotFoundProblem;
+}
+
+@route("/bookings")
+@tag("bookings")
+interface Bookings {
+  @post
+  @summary("Создать запись; точный повтор возвращает уже созданную с кодом 200")
+  create(@body body: CreateBooking):
+    | {
+        @statusCode _: 201;
+        @body body: Booking;
+      }
+    | {
+        @statusCode _: 200;
+        @body body: Booking;
+      }
+    | ValidationProblem
+    | EventTypeNotFoundProblem
+    | SlotUnavailableProblem;
 }

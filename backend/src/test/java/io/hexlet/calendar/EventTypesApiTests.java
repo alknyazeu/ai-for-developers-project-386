@@ -2,7 +2,6 @@ package io.hexlet.calendar;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-import java.net.http.HttpResponse;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
@@ -242,18 +241,5 @@ class EventTypesApiTests extends ApiTest {
             Map.of("id", "doctor-visit", "name", "Запись к врачу", "durationMinutes", 30));
     fields.putAll(changes);
     return new JsonMapper().writeValueAsString(fields);
-  }
-
-  /** Field name to message; fails if a field is reported twice. */
-  private static Map<String, String> fieldErrors(HttpResponse<String> response) {
-    assertProblem(response, 400);
-    var errors = json(response).path("errors");
-    assertThat(errors.isArray()).isTrue();
-    var result = new TreeMap<String, String>();
-    for (var error : errors) {
-      assertThat(result.put(error.path("field").asString(), error.path("message").asString()))
-          .isNull();
-    }
-    return result;
   }
 }

@@ -4,30 +4,29 @@ import io.hexlet.calendar.api.model.DaySlots;
 import io.hexlet.calendar.api.model.EventType;
 import io.hexlet.calendar.api.model.Slot;
 import io.hexlet.calendar.settings.OwnerSettings;
-import java.time.Clock;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
 import org.springframework.stereotype.Component;
 
-/** Today and the next 13 days of the owner, with the slots that a guest can book now. */
+/**
+ * Today and the next 13 days of the owner. Knows when slots may start, but not which of them are
+ * taken: that is up to {@link Bookings}.
+ */
 @Component
-public class BookingWindow {
+class BookingWindow {
 
   private static final int DAYS = 14;
 
   private final OwnerSettings settings;
-  private final Clock clock;
 
-  BookingWindow(OwnerSettings settings, Clock clock) {
+  BookingWindow(OwnerSettings settings) {
     this.settings = settings;
-    this.clock = clock;
   }
 
-  /** Days without slots are present too, with an empty list. */
-  public List<DaySlots> slots(EventType eventType) {
-    var now = clock.instant();
+  /** Slots that have not started yet. Days without slots are present too, with an empty list. */
+  List<DaySlots> days(EventType eventType, Instant now) {
     var today = now.atZone(settings.timeZone()).toLocalDate();
     return today
         .datesUntil(today.plusDays(DAYS))

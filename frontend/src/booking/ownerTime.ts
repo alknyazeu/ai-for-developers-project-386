@@ -3,6 +3,9 @@
  * cut and formatted here, never converted, so the time zone of the browser does not matter.
  */
 
+/** 2026-12-24T10:00:00+03:00 -> 2026-12-24 */
+export const localDate = (moment: string) => moment.slice(0, 10)
+
 /** 2026-12-24T10:00:00+03:00 -> 10:00 */
 export const localTime = (moment: string) => moment.slice(11, 16)
 

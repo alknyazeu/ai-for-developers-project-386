@@ -3,7 +3,7 @@ package io.hexlet.calendar.controller;
 import io.hexlet.calendar.api.EventTypesApi;
 import io.hexlet.calendar.api.model.EventType;
 import io.hexlet.calendar.api.model.EventTypeSlots;
-import io.hexlet.calendar.service.BookingWindow;
+import io.hexlet.calendar.service.Bookings;
 import io.hexlet.calendar.service.EventTypeCatalog;
 import io.hexlet.calendar.settings.OwnerSettings;
 import java.util.List;
@@ -18,17 +18,14 @@ public class EventTypesController implements EventTypesApi {
 
   private final EventTypeCatalog catalog;
   private final EventTypeRules rules;
-  private final BookingWindow bookingWindow;
+  private final Bookings bookings;
   private final OwnerSettings settings;
 
   EventTypesController(
-      EventTypeCatalog catalog,
-      EventTypeRules rules,
-      BookingWindow bookingWindow,
-      OwnerSettings settings) {
+      EventTypeCatalog catalog, EventTypeRules rules, Bookings bookings, OwnerSettings settings) {
     this.catalog = catalog;
     this.rules = rules;
-    this.bookingWindow = bookingWindow;
+    this.bookings = bookings;
     this.settings = settings;
   }
 
@@ -52,6 +49,6 @@ public class EventTypesController implements EventTypesApi {
   public ResponseEntity<EventTypeSlots> eventTypesSlots(String eventTypeId) {
     var eventType = catalog.get(eventTypeId);
     return ResponseEntity.ok(
-        new EventTypeSlots(eventType, settings.timeZone().getId(), bookingWindow.slots(eventType)));
+        new EventTypeSlots(eventType, settings.timeZone().getId(), bookings.freeSlots(eventType)));
   }
 }

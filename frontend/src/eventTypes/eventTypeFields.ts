@@ -1,3 +1,5 @@
+import type { FieldErrors } from '../forms/useFields'
+
 /** What the owner has typed; the duration is text or empty while being edited. */
 export type EventTypeFields = {
   id: string
@@ -5,8 +7,6 @@ export type EventTypeFields = {
   description: string
   durationMinutes: number | string
 }
-
-export type EventTypeFieldErrors = Partial<Record<keyof EventTypeFields, string>>
 
 export const DURATION_STEP = 15
 
@@ -17,8 +17,6 @@ export const initialFields: EventTypeFields = {
   durationMinutes: 30,
 }
 
-export const isField = (name: string): name is keyof EventTypeFields => name in initialFields
-
 export const isEventTypeId = (text: string) =>
   text.length <= 50 && /^[a-z0-9]+(-[a-z0-9]+)*$/.test(text)
 
@@ -26,8 +24,8 @@ export const isEventTypeId = (text: string) =>
  * Simple checks that need no request. The server repeats them with the same texts and also checks
  * what only it knows: whether the id is taken.
  */
-export function checkFields(fields: EventTypeFields): EventTypeFieldErrors {
-  const errors: EventTypeFieldErrors = {}
+export function checkFields(fields: EventTypeFields) {
+  const errors: FieldErrors<EventTypeFields> = {}
 
   if (!isEventTypeId(fields.id)) {
     errors.id = 'Строчные латинские буквы, цифры и дефисы между ними, не больше 50 символов'

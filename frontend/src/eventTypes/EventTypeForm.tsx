@@ -1,14 +1,8 @@
 import { Alert, Button, NumberInput, Stack, Textarea, TextInput } from '@mantine/core'
 import { type SubmitEvent, useState } from 'react'
 import { eventTypesCreate } from '../api/generated'
-import {
-  checkFields,
-  DURATION_STEP,
-  type EventTypeFieldErrors,
-  type EventTypeFields,
-  initialFields,
-  isField,
-} from './eventTypeFields'
+import { useFields } from '../forms/useFields'
+import { checkFields, DURATION_STEP, type EventTypeFields, initialFields } from './eventTypeFields'
 
 type EventTypeFormProps = {
   /** The catalog on the server has changed, or it is unknown whether it has. */
@@ -24,18 +18,13 @@ const LOST_ANSWER: Notice = {
 }
 
 export default function EventTypeForm({ onCatalogOutdated }: EventTypeFormProps) {
-  const [fields, setFields] = useState(initialFields)
-  const [errors, setErrors] = useState<EventTypeFieldErrors>({})
+  const form = useFields(initialFields, checkFields)
+  const { fields, errors } = form
   const [notice, setNotice] = useState<Notice>()
   const [sending, setSending] = useState(false)
 
   function edit(change: Partial<EventTypeFields>) {
-    setFields((current) => ({ ...current, ...change }))
-    setErrors((current) => {
-      const rest = { ...current }
-      for (const field of Object.keys(change)) if (isField(field)) delete rest[field]
-      return rest
-    })
+    form.edit(change)
     setNotice((current) => (current?.kind === 'created' ? undefined : current))
   }
 
@@ -45,20 +34,19 @@ export default function EventTypeForm({ onCatalogOutdated }: EventTypeFormProps)
     })
 
     if (data) {
-      setFields(initialFields)
+      form.reset()
       setNotice(CREATED)
       onCatalogOutdated()
       return
     }
     switch (error?.code) {
       case 'validation-failed': {
-        const known = error.errors.filter(({ field }) => isField(field))
-        setErrors(Object.fromEntries(known.map(({ field, message }) => [field, message])))
-        if (known.length === 0) setNotice({ kind: 'failed', text: error.detail })
+        const text = form.showProblem(error)
+        if (text) setNotice({ kind: 'failed', text })
         return
       }
       case 'event-type-id-taken':
-        setErrors({ id: error.detail })
+        form.setErrors({ id: error.detail })
         onCatalogOutdated()
         return
       default:
@@ -71,9 +59,7 @@ export default function EventTypeForm({ onCatalogOutdated }: EventTypeFormProps)
   async function submit(event: SubmitEvent) {
     event.preventDefault()
     setNotice(undefined)
-    const found = checkFields(fields)
-    setErrors(found)
-    if (Object.keys(found).length > 0) return
+    if (!form.validate()) return
 
     setSending(true)
     await create()

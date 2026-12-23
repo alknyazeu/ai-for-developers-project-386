@@ -3,9 +3,12 @@ package io.hexlet.calendar.controller;
 import io.hexlet.calendar.api.model.EventTypeIdTakenProblem;
 import io.hexlet.calendar.api.model.EventTypeNotFoundProblem;
 import io.hexlet.calendar.api.model.FieldError;
+import io.hexlet.calendar.api.model.SlotUnavailableProblem;
 import io.hexlet.calendar.api.model.ValidationProblem;
 import io.hexlet.calendar.service.EventTypeIdTakenException;
 import io.hexlet.calendar.service.EventTypeNotFoundException;
+import io.hexlet.calendar.service.NotASlotException;
+import io.hexlet.calendar.service.SlotUnavailableException;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -66,6 +69,34 @@ class ApiErrors extends ResponseEntityExceptionHandler {
             status.value(),
             "Такого типа встречи нет",
             EventTypeNotFoundProblem.CodeEnum.EVENT_TYPE_NOT_FOUND));
+  }
+
+  @ExceptionHandler
+  ResponseEntity<Object> handleSlotUnavailable(SlotUnavailableException exception) {
+    var status = HttpStatus.CONFLICT;
+    var title = status.getReasonPhrase();
+    return problem(
+        status,
+        switch (exception.reason()) {
+          case TAKEN ->
+              new SlotUnavailableProblem(
+                  title,
+                  status.value(),
+                  "Это время только что заняли. Выберите другое",
+                  SlotUnavailableProblem.CodeEnum.SLOT_TAKEN);
+          case STARTED ->
+              new SlotUnavailableProblem(
+                  title,
+                  status.value(),
+                  "Это время уже прошло, выберите другое",
+                  SlotUnavailableProblem.CodeEnum.SLOT_STARTED);
+        });
+  }
+
+  @ExceptionHandler
+  ResponseEntity<Object> handleNotASlot(NotASlotException exception) {
+    return validationProblem(
+        List.of(new FieldError("startsAt", "На это время записаться нельзя, выберите другое")));
   }
 
   @ExceptionHandler

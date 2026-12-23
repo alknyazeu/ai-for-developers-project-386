@@ -115,9 +115,9 @@ export const slotsFindNoEventType = (eventTypeId: string) =>
     } satisfies EventTypeNotFoundProblem),
   )
 
-const serverError = { title: 'Internal Server Error', status: 500 }
+export const serverError = { title: 'Internal Server Error', status: 500 }
 
-function problem(status: number, body: object) {
+export function problem(status: number, body: object) {
   return HttpResponse.json(body, {
     status,
     headers: { 'Content-Type': 'application/problem+json' },
