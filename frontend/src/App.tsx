@@ -22,6 +22,7 @@ export default function App() {
           <Routes>
             <Route path="/" element={<HomePage />} />
             <Route path="/booking" element={<BookingPage />} />
+            <Route path="/booking/:eventTypeId" element={<BookingPage />} />
             <Route path="/owner" element={<OwnerPage />} />
             <Route path="*" element={<NotFoundPage />} />
           </Routes>
