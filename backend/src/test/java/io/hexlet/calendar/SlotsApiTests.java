@@ -7,6 +7,8 @@ import java.util.ArrayList;
 import java.util.List;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import tools.jackson.databind.JsonNode;
 
 /** Free slots with the default settings: Europe/Minsk, Monday to Friday, 09:00-18:00. */
@@ -110,9 +112,10 @@ class SlotsApiTests extends ApiTest {
     assertThat(starts(body, "2027-01-06")).hasSize(35);
   }
 
-  @Test
-  void unknownEventTypeIsNotFound() throws Exception {
-    var response = get("/api/event-types/no-such-type/slots");
+  @ParameterizedTest
+  @ValueSource(strings = {"no-such-type", "a%2Fb"})
+  void unknownEventTypeIsNotFound(String id) throws Exception {
+    var response = get("/api/event-types/" + id + "/slots");
 
     assertProblem(response, 404);
     assertThat(json(response).path("code").asString()).isEqualTo("event-type-not-found");

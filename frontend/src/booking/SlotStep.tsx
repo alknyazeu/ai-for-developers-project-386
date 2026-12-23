@@ -23,7 +23,7 @@ export default function SlotStep({ eventTypeId, conflict, ...choice }: SlotStepP
           {conflict}
         </Alert>
       )}
-      {/* The web server rejects some malformed ids, such as a/b, before the API can answer. */}
+      {/* An id such as `..` would change the address of the request. */}
       {isEventTypeId(eventTypeId) ? (
         <Slots eventTypeId={eventTypeId} {...choice} />
       ) : (

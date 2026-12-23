@@ -3,7 +3,11 @@ package io.hexlet.calendar.controller;
 import java.io.IOException;
 import java.time.Duration;
 import java.util.regex.Pattern;
+import org.apache.tomcat.util.buf.EncodedSolidusHandling;
 import org.jspecify.annotations.Nullable;
+import org.springframework.boot.tomcat.servlet.TomcatServletWebServerFactory;
+import org.springframework.boot.web.server.WebServerFactoryCustomizer;
+import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.core.io.Resource;
 import org.springframework.http.CacheControl;
@@ -19,6 +23,17 @@ import org.springframework.web.servlet.resource.PathResourceResolver;
  */
 @Configuration
 class FrontendServing implements WebMvcConfigurer {
+
+  /**
+   * By default Tomcat itself answers an address with an encoded slash, such as {@code
+   * /booking/a%2Fb}, with its own HTML error page.
+   */
+  @Bean
+  WebServerFactoryCustomizer<TomcatServletWebServerFactory> encodedSlashes() {
+    return factory ->
+        factory.addConnectorCustomizers(connector ->
+            connector.setEncodedSolidusHandling(EncodedSolidusHandling.PASS_THROUGH.getValue()));
+  }
 
   @Override
   public void addViewControllers(ViewControllerRegistry registry) {

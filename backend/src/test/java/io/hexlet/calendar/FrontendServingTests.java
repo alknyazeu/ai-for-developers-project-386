@@ -26,6 +26,7 @@ class FrontendServingTests extends ApiTest {
         "/owner",
         "/no/such/page",
         "/apiary",
+        "/booking/a%2Fb",
         "/v1.2/page"
       })
   void pagesOpenTheFrontend(String path) throws Exception {
@@ -58,6 +59,12 @@ class FrontendServingTests extends ApiTest {
         "/api/",
         "/api/nope",
         "/api/nope/deeper",
+        "/api/a%2Fb",
+        "/api%2Fnope",
+        "/actuator%2Fenv",
+        "/assets/a%2Fb",
+        "/assets/..%2Findex.html",
+        "/assets/..%2F..%2Fapplication.properties",
         "/%61pi/nope",
         "/./api/nope",
         "//api/nope",
