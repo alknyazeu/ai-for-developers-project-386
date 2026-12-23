@@ -70,15 +70,17 @@ type SlotsByDay = {
   /** Local start times by date; the other days of the window have no slots. */
   starts: Record<string, string[]>
   timeZone?: string
+  /** The booking window starts on Wednesday 23 December 2026 by default. */
+  firstDate?: string
   /** Offset by date, when it differs from +03:00. */
   offsets?: Record<string, string>
 }
 
-/** Answer for the booking window from Wednesday 23 December 2026 to 5 January 2027. */
+/** Answer with 14 days. */
 export function slotsReply(eventType: EventType, slotsByDay: SlotsByDay) {
-  const { starts, timeZone = 'Europe/Minsk', offsets = {} } = slotsByDay
+  const { starts, timeZone = 'Europe/Minsk', offsets = {}, firstDate = '2026-12-23' } = slotsByDay
   const days = Array.from({ length: 14 }, (_, index) => {
-    const date = new Date(Date.UTC(2026, 11, 23 + index)).toISOString().slice(0, 10)
+    const date = new Date(Date.parse(firstDate) + index * 86_400_000).toISOString().slice(0, 10)
     const at = (time: string) => `${date}T${time}:00${offsets[date] ?? '+03:00'}`
     return {
       date,

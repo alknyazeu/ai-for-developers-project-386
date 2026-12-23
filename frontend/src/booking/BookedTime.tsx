@@ -1,5 +1,5 @@
 import { Stack, Text } from '@mantine/core'
-import type { ChosenSlot } from './bookingSteps'
+import type { ChosenSlot } from './useBookingSteps'
 import { localDate, localTime, longDate, timeZoneLabel } from './ownerTime'
 
 /** What and when: the same on the form and on the confirmation. */

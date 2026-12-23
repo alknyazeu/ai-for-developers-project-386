@@ -1,28 +1,40 @@
-import { Anchor, Stack, Title } from '@mantine/core'
+import { Alert, Stack } from '@mantine/core'
 import { useCallback } from 'react'
-import { Link } from 'react-router'
 import { eventTypesSlots } from '../api/generated'
 import { isEventTypeId } from '../eventTypes/eventTypeFields'
 import LoadedContent from '../loading/LoadedContent'
 import { useLoaded } from '../loading/useLoaded'
-import type { ChosenSlot } from './bookingSteps'
-import SlotPicker from './SlotPicker'
+import CatalogLink from './CatalogLink'
+import EventTypeNotFound from './EventTypeNotFound'
+import SlotPicker, { type SlotChoice } from './SlotPicker'
 
-type SlotStepProps = { eventTypeId: string; onChoose: (slot: ChosenSlot) => void }
+type SlotStepProps = SlotChoice & {
+  eventTypeId: string
+  /** Why the previously chosen slot could not be booked. */
+  conflict?: string
+}
 
-export default function SlotStep(props: SlotStepProps) {
+/** Reads the slots anew every time it appears. */
+export default function SlotStep({ eventTypeId, conflict, ...choice }: SlotStepProps) {
   return (
     <Stack maw={640} mx="auto">
-      <Anchor component={Link} to="/booking" style={{ alignSelf: 'flex-start' }}>
-        ← Все типы встреч
-      </Anchor>
+      <CatalogLink />
+      {conflict && (
+        <Alert role="alert" color="red">
+          {conflict}
+        </Alert>
+      )}
       {/* The web server rejects some malformed ids, such as a/b, before the API can answer. */}
-      {isEventTypeId(props.eventTypeId) ? <Slots {...props} /> : <EventTypeNotFound />}
+      {isEventTypeId(eventTypeId) ? (
+        <Slots eventTypeId={eventTypeId} {...choice} />
+      ) : (
+        <EventTypeNotFound />
+      )}
     </Stack>
   )
 }
 
-function Slots({ eventTypeId, onChoose }: SlotStepProps) {
+function Slots({ eventTypeId, ...choice }: SlotChoice & { eventTypeId: string }) {
   const read = useCallback(() => eventTypesSlots({ path: { eventTypeId } }), [eventTypeId])
   const { loaded, reload } = useLoaded(read)
 
@@ -31,9 +43,7 @@ function Slots({ eventTypeId, onChoose }: SlotStepProps) {
   }
   return (
     <LoadedContent loaded={loaded} onRetry={reload}>
-      {(slots) => <SlotPicker slots={slots} onChoose={onChoose} />}
+      {(slots) => <SlotPicker slots={slots} {...choice} />}
     </LoadedContent>
   )
 }
-
-const EventTypeNotFound = () => <Title order={1}>Такого типа встречи нет</Title>

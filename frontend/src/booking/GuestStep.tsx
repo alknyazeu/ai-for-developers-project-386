@@ -3,15 +3,22 @@ import { type SubmitEvent, useEffect, useRef, useState } from 'react'
 import { type Booking, bookingsCreate } from '../api/generated'
 import { type FieldErrors, useFields } from '../forms/useFields'
 import BookedTime from './BookedTime'
-import type { ChosenSlot } from './bookingSteps'
+import CatalogLink from './CatalogLink'
+import EventTypeNotFound from './EventTypeNotFound'
+import type { ChosenSlot } from './useBookingSteps'
 
 type GuestStepProps = {
   slot: ChosenSlot
+  /** What the guest has typed before going to another time. */
+  guest: GuestFields
+  onGuestChange: (guest: GuestFields) => void
   onOtherTime: () => void
+  /** `leftForm`: the guest did not wait for the answer, another step is on the screen. */
+  onConflict: (text: string, leftForm: boolean) => void
   onBooked: (booking: Booking, leftForm: boolean) => void
 }
 
-type GuestFields = { guestName: string; guestEmail: string }
+export type GuestFields = { guestName: string; guestEmail: string }
 
 const LOST_ANSWER =
   'Не удалось получить ответ. Нажмите „Записаться“ ещё раз: второй записи не появится'
@@ -30,9 +37,17 @@ function checkGuest({ guestName, guestEmail }: GuestFields) {
   return errors
 }
 
-export default function GuestStep({ slot, onOtherTime, onBooked }: GuestStepProps) {
-  const form = useFields<GuestFields>({ guestName: '', guestEmail: '' }, checkGuest)
+export default function GuestStep({
+  slot,
+  guest,
+  onGuestChange,
+  onOtherTime,
+  onConflict,
+  onBooked,
+}: GuestStepProps) {
+  const form = useFields(guest, checkGuest)
   const [failure, setFailure] = useState<string>()
+  const [eventTypeGone, setEventTypeGone] = useState(false)
   const [sending, setSending] = useState(false)
   const onScreen = useRef(false)
 
@@ -42,6 +57,11 @@ export default function GuestStep({ slot, onOtherTime, onBooked }: GuestStepProp
       onScreen.current = false
     }
   }, [])
+
+  function edit(change: Partial<GuestFields>) {
+    form.edit(change)
+    onGuestChange({ ...form.fields, ...change })
+  }
 
   async function book() {
     const { data, error } = await bookingsCreate({
@@ -57,8 +77,10 @@ export default function GuestStep({ slot, onOtherTime, onBooked }: GuestStepProp
         return
       case 'slot-taken':
       case 'slot-started':
+        onConflict(error.detail, !onScreen.current)
+        return
       case 'event-type-not-found':
-        setFailure(error.detail)
+        setEventTypeGone(true)
         return
       default:
         // It is unknown whether the booking exists; an exact repeat is safe.
@@ -76,6 +98,14 @@ export default function GuestStep({ slot, onOtherTime, onBooked }: GuestStepProp
     setSending(false)
   }
 
+  if (eventTypeGone) {
+    return (
+      <Stack maw={640} mx="auto">
+        <CatalogLink />
+        <EventTypeNotFound />
+      </Stack>
+    )
+  }
   return (
     <Stack maw={420} mx="auto">
       <Anchor component="button" type="button" ta="left" onClick={onOtherTime}>
@@ -91,7 +121,7 @@ export default function GuestStep({ slot, onOtherTime, onBooked }: GuestStepProp
             autoComplete="name"
             value={form.fields.guestName}
             error={form.errors.guestName}
-            onChange={(event) => form.edit({ guestName: event.currentTarget.value })}
+            onChange={(event) => edit({ guestName: event.currentTarget.value })}
           />
           <TextInput
             label="Email"
@@ -100,7 +130,7 @@ export default function GuestStep({ slot, onOtherTime, onBooked }: GuestStepProp
             autoComplete="email"
             value={form.fields.guestEmail}
             error={form.errors.guestEmail}
-            onChange={(event) => form.edit({ guestEmail: event.currentTarget.value })}
+            onChange={(event) => edit({ guestEmail: event.currentTarget.value })}
           />
           {failure && (
             <Alert role="alert" color="red">

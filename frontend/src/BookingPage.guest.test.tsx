@@ -1,34 +1,18 @@
 import { screen, waitFor } from '@testing-library/react'
-import type { UserEvent } from '@testing-library/user-event'
 import { http, HttpResponse } from 'msw'
 import { beforeEach, describe, expect, it } from 'vitest'
 import type { CreateBooking } from './api/generated'
 import {
   bookingFails,
   bookingFindsInvalid,
-  bookingFindsNoEventType,
-  bookingFindsSlotStarted,
-  bookingFindsSlotTaken,
   bookingNeverAnswers,
   BOOKINGS_PATH,
   bookingSucceeds,
 } from './test/bookings'
 import { catalogReplies, doctorVisit, slotsReply } from './test/eventTypes'
+import { chooseSlot, emailField, introduce, nameField, submitButton } from './test/guestForm'
 import { renderInTab } from './test/render'
 import { server } from './test/server'
-
-const name = () => screen.getByRole('textbox', { name: 'Имя' })
-const email = () => screen.getByRole('textbox', { name: 'Email' })
-const submit = () => screen.getByRole('button', { name: 'Записаться' })
-
-async function chooseSlot(user: UserEvent) {
-  await user.click(await screen.findByRole('button', { name: '10:00' }))
-}
-
-async function introduce(user: UserEvent) {
-  await user.type(name(), 'Анна Иванова')
-  await user.type(email(), 'anna@example.com')
-}
 
 describe('Booking page: guest details and confirmation', () => {
   beforeEach(() =>
@@ -67,7 +51,7 @@ describe('Booking page: guest details and confirmation', () => {
     await chooseSlot(user)
     await introduce(user)
 
-    await user.click(submit())
+    await user.click(submitButton())
 
     const expectConfirmation = async () => {
       expect(await screen.findByRole('heading', { level: 1, name: 'Вы записаны' })).toBeVisible()
@@ -99,7 +83,7 @@ describe('Booking page: guest details and confirmation', () => {
     await chooseSlot(user)
     await introduce(user)
 
-    await user.click(submit())
+    await user.click(submitButton())
 
     expect(await screen.findByRole('heading', { name: 'Вы записаны' })).toBeVisible()
   })
@@ -110,7 +94,7 @@ describe('Booking page: guest details and confirmation', () => {
     await chooseSlot(user)
     await introduce(user)
 
-    await user.click(submit())
+    await user.click(submitButton())
     await screen.findByRole('heading', { name: 'Вы записаны' })
 
     window.history.back()
@@ -131,7 +115,7 @@ describe('Booking page: guest details and confirmation', () => {
     await user.click(await screen.findByRole('link', { name: /Запись к врачу/ }))
     await chooseSlot(user)
     await introduce(user)
-    await user.click(submit())
+    await user.click(submitButton())
 
     await user.click(screen.getByRole('button', { name: 'Другое время' }))
     await screen.findByRole('group', { name: 'День' })
@@ -146,21 +130,23 @@ describe('Booking page: guest details and confirmation', () => {
     // No handler for bookings: a request would end up as a lost answer.
     const { user } = renderInTab('/booking/doctor-visit')
     await chooseSlot(user)
-    await user.type(name(), '   ')
-    await user.type(email(), 'anna@example')
+    await user.type(nameField(), '   ')
+    await user.type(emailField(), 'anna@example')
 
-    await user.click(submit())
+    await user.click(submitButton())
 
-    expect(name()).toHaveAccessibleDescription('Введите имя: одна строка, не больше 100 символов')
-    expect(email()).toHaveAccessibleDescription(
+    expect(nameField()).toHaveAccessibleDescription(
+      'Введите имя: одна строка, не больше 100 символов',
+    )
+    expect(emailField()).toHaveAccessibleDescription(
       'Введите email вида name@example.com, не больше 254 символов',
     )
-    expect(submit()).toBeEnabled()
+    expect(submitButton()).toBeEnabled()
     expect(screen.queryByRole('alert')).not.toBeInTheDocument()
 
-    await user.type(email(), '.com')
-    expect(email()).toBeValid()
-    expect(name()).toBeInvalid()
+    await user.type(emailField(), '.com')
+    expect(emailField()).toBeValid()
+    expect(nameField()).toBeInvalid()
   })
 
   it('shows server errors at their fields', async () => {
@@ -169,16 +155,13 @@ describe('Booking page: guest details and confirmation', () => {
     await chooseSlot(user)
     await introduce(user)
 
-    await user.click(submit())
+    await user.click(submitButton())
 
-    await waitFor(() => expect(email()).toHaveAccessibleDescription('Ошибка сервера в email'))
+    await waitFor(() => expect(emailField()).toHaveAccessibleDescription('Ошибка сервера в email'))
     expect(screen.queryByRole('alert')).not.toBeInTheDocument()
   })
 
   it.each([
-    ['a taken slot', bookingFindsSlotTaken(), 'Это время только что заняли. Выберите другое'],
-    ['a started slot', bookingFindsSlotStarted(), 'Это время уже прошло, выберите другое'],
-    ['an unknown event type', bookingFindsNoEventType(), 'Такого типа встречи нет'],
     [
       'a start outside of slots',
       bookingFindsInvalid([
@@ -194,12 +177,12 @@ describe('Booking page: guest details and confirmation', () => {
     await chooseSlot(user)
     await introduce(user)
 
-    await user.click(submit())
+    await user.click(submitButton())
 
     expect(await screen.findByRole('alert')).toHaveTextContent(text)
-    expect(name()).toHaveValue('Анна Иванова')
-    expect(email()).toHaveValue('anna@example.com')
-    expect(submit()).toBeEnabled()
+    expect(nameField()).toHaveValue('Анна Иванова')
+    expect(emailField()).toHaveValue('anna@example.com')
+    expect(submitButton()).toBeEnabled()
   })
 
   it('cannot be submitted twice while the server is answering', async () => {
@@ -215,10 +198,10 @@ describe('Booking page: guest details and confirmation', () => {
     await chooseSlot(user)
     await introduce(user)
 
-    await user.click(submit())
+    await user.click(submitButton())
 
-    expect(submit()).toBeDisabled()
+    expect(submitButton()).toBeDisabled()
     answer()
-    await waitFor(() => expect(submit()).toBeEnabled())
+    await waitFor(() => expect(submitButton()).toBeEnabled())
   })
 })
