@@ -272,12 +272,18 @@ class BookingsApiTests extends ApiTest {
 
     assertCreated(book("half-hour", "2026-12-25T09:00:00+03:00"));
     assertCreated(book("hour", at("15:00")));
-    var first = book("half-hour", "2026-12-24T07:00:00Z");
-    assertCreated(first);
+    assertCreated(book("half-hour", "2026-12-24T07:00:00Z"));
 
     assertThat(upcomingStarts())
         .containsExactly(at("10:00"), at("15:00"), "2026-12-25T09:00:00+03:00");
-    assertThat(json(get(UPCOMING)).path("bookings").path(0)).isEqualTo(json(first));
+    assertThat(json(get(UPCOMING)).path("bookings").path(0))
+        .isEqualTo(
+            json(
+                """
+                {"eventType": {"id": "half-hour", "name": "Звонок", "durationMinutes": 30},
+                 "startsAt": "2026-12-24T10:00:00+03:00", "endsAt": "2026-12-24T10:30:00+03:00",
+                 "guestName": "Анна Иванова", "guestEmail": "anna@example.com"}\
+                """));
   }
 
   @Test

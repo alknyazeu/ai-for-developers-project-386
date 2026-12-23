@@ -1,8 +1,8 @@
 import { screen, within } from '@testing-library/react'
 import { delay, http, HttpResponse } from 'msw'
 import { describe, expect, it } from 'vitest'
-import type { Booking } from './api/generated'
-import { BOOKINGS_PATH, upcomingFails, upcomingReplies } from './test/bookings'
+import type { UpcomingBooking } from './api/generated'
+import { UPCOMING_PATH, upcomingFails, upcomingReplies } from './test/bookings'
 import {
   call,
   catalogFails,
@@ -16,15 +16,14 @@ import { server } from './test/server'
 const upcoming = () => within(screen.getByRole('region', { name: 'Предстоящие записи' }))
 const catalog = () => within(screen.getByRole('region', { name: 'Каталог типов встреч' }))
 
-const anna: Booking = {
+const anna: UpcomingBooking = {
   eventType: doctorVisit,
   startsAt: '2026-12-24T00:30:00+03:00',
   endsAt: '2026-12-24T01:00:00+03:00',
-  timeZone: 'Europe/Minsk',
   guestName: 'Анна Иванова',
   guestEmail: 'anna@example.com',
 }
-const boris: Booking = {
+const boris: UpcomingBooking = {
   ...anna,
   eventType: call,
   startsAt: '2026-12-24T23:00:00+03:00',
@@ -32,7 +31,7 @@ const boris: Booking = {
   guestName: 'Борис',
   guestEmail: 'boris@example.com',
 }
-const vera: Booking = {
+const vera: UpcomingBooking = {
   ...anna,
   startsAt: '2027-01-04T09:00:00+03:00',
   endsAt: '2027-01-04T09:30:00+03:00',
@@ -104,17 +103,17 @@ describe('Owner page: upcoming bookings', () => {
   })
 
   it('does not wait for one list to show the other', async () => {
-    const neverAnswers = async () => {
+    const staysPending = async () => {
       await delay('infinite')
       return HttpResponse.error()
     }
-    server.use(catalogReplies([call]), http.get(`${BOOKINGS_PATH}/upcoming`, neverAnswers))
+    server.use(catalogReplies([call]), http.get(UPCOMING_PATH, staysPending))
     const { unmount } = renderApp('/owner')
     expect(await catalog().findByText('Звонок')).toBeVisible()
     expect(await upcoming().findByRole('status', { name: 'Загрузка' })).toBeVisible()
     unmount()
 
-    server.use(upcomingReplies([anna]), http.get(EVENT_TYPES_PATH, neverAnswers))
+    server.use(upcomingReplies([anna]), http.get(EVENT_TYPES_PATH, staysPending))
     renderApp('/owner')
     expect(await upcoming().findByText('Анна Иванова')).toBeVisible()
     expect(await catalog().findByRole('status', { name: 'Загрузка' })).toBeVisible()

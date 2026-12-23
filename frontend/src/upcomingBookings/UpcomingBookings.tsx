@@ -1,7 +1,7 @@
 import { Card, Group, Stack, Text, Title } from '@mantine/core'
 import { useId } from 'react'
-import { type Booking, bookingsUpcoming } from '../api/generated'
-import { localDate, localTime, longDate } from '../booking/ownerTime'
+import { bookingsUpcoming, type UpcomingBooking } from '../api/generated'
+import { localDate, longDate, timeRange } from '../booking/ownerTime'
 import LoadedContent from '../loading/LoadedContent'
 import { useLoaded } from '../loading/useLoaded'
 
@@ -32,8 +32,8 @@ export default function UpcomingBookings() {
 }
 
 /** Dates in the order of the bookings, each with its bookings. */
-function byDay(bookings: Booking[]) {
-  const days = new Map<string, Booking[]>()
+function byDay(bookings: UpcomingBooking[]) {
+  const days = new Map<string, UpcomingBooking[]>()
   for (const booking of bookings) {
     const date = localDate(booking.startsAt)
     days.set(date, [...(days.get(date) ?? []), booking])
@@ -41,7 +41,7 @@ function byDay(bookings: Booking[]) {
   return [...days]
 }
 
-function Day({ date, bookings }: { date: string; bookings: Booking[] }) {
+function Day({ date, bookings }: { date: string; bookings: UpcomingBooking[] }) {
   const titleId = useId()
   const title = longDate(date)
 
@@ -68,13 +68,13 @@ function Day({ date, bookings }: { date: string; bookings: Booking[] }) {
   )
 }
 
-function BookingCard({ booking }: { booking: Booking }) {
+function BookingCard({ booking }: { booking: UpcomingBooking }) {
   const { eventType, startsAt, endsAt, guestName, guestEmail } = booking
   return (
     <Card withBorder>
       <Group align="flex-start" wrap="nowrap">
-        <Text fw={600} style={{ whiteSpace: 'nowrap' }}>
-          {`${localTime(startsAt)}–${localTime(endsAt)}`}
+        <Text fw={600} style={{ whiteSpace: 'nowrap', fontVariantNumeric: 'tabular-nums' }}>
+          {timeRange(startsAt, endsAt)}
         </Text>
         <Stack gap={2} miw={0} style={{ overflowWrap: 'anywhere' }}>
           <Text>{eventType.name}</Text>

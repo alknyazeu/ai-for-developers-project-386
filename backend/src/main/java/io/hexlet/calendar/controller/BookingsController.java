@@ -3,6 +3,7 @@ package io.hexlet.calendar.controller;
 import io.hexlet.calendar.api.BookingsApi;
 import io.hexlet.calendar.api.model.Booking;
 import io.hexlet.calendar.api.model.CreateBooking;
+import io.hexlet.calendar.api.model.UpcomingBooking;
 import io.hexlet.calendar.api.model.UpcomingBookings;
 import io.hexlet.calendar.service.Bookings;
 import io.hexlet.calendar.service.EventTypeCatalog;
@@ -38,7 +39,17 @@ public class BookingsController implements BookingsApi {
 
   @Override
   public ResponseEntity<UpcomingBookings> bookingsUpcoming() {
-    return ResponseEntity.ok(
-        new UpcomingBookings(settings.timeZone().getId(), bookings.upcoming()));
+    var upcoming = bookings.upcoming().stream().map(BookingsController::withoutTimeZone).toList();
+    return ResponseEntity.ok(new UpcomingBookings(settings.timeZone().getId(), upcoming));
+  }
+
+  /** The list names the time zone once for all bookings. */
+  private static UpcomingBooking withoutTimeZone(Booking booking) {
+    return new UpcomingBooking(
+        booking.getEventType(),
+        booking.getStartsAt(),
+        booking.getEndsAt(),
+        booking.getGuestName(),
+        booking.getGuestEmail());
   }
 }

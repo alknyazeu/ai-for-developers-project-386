@@ -9,6 +9,10 @@ export const localDate = (moment: string) => moment.slice(0, 10)
 /** 2026-12-24T10:00:00+03:00 -> 10:00 */
 export const localTime = (moment: string) => moment.slice(11, 16)
 
+/** 10:00–10:30 */
+export const timeRange = (startsAt: string, endsAt: string) =>
+  `${localTime(startsAt)}–${localTime(endsAt)}`
+
 export const isBeforeNoon = (moment: string) => localTime(moment) < '12:00'
 
 /** Europe/Minsk and a moment there -> Europe/Minsk (UTC+3) */

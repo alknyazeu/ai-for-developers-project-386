@@ -94,12 +94,19 @@ model Booking {
   ...GuestDetails;
 }
 
+model UpcomingBooking {
+  eventType: EventType;
+  startsAt: offsetDateTime;
+  endsAt: offsetDateTime;
+  ...GuestDetails;
+}
+
 model UpcomingBookings {
   /** Часовой пояс владельца, имя IANA. */
   timeZone: string;
 
   /** По началу, ближайшие первыми. */
-  bookings: Booking[];
+  bookings: UpcomingBooking[];
 }
 
 model FieldError {
