@@ -2,6 +2,7 @@ package io.hexlet.calendar;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import java.util.Map;
 import org.junit.jupiter.api.Test;
 import org.springframework.test.context.TestPropertySource;
 
@@ -38,8 +39,6 @@ class OwnerSettingsApiTests extends ApiTest {
             {"id": "long", "name": "Долгий звонок", "durationMinutes": 75}\
             """);
 
-    assertProblem(response, 400);
-    assertThat(json(response).path("errors").get(0).path("message").asString())
-        .isEqualTo("Не больше 65 минут");
+    assertThat(fieldErrors(response)).isEqualTo(Map.of("durationMinutes", "Не больше 65 минут"));
   }
 }

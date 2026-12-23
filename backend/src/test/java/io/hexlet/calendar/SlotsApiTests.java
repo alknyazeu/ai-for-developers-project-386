@@ -19,7 +19,6 @@ class SlotsApiTests extends ApiTest {
     createEventType("half-hour", 30);
     createEventType("three-quarters", 45);
     createEventType("whole-day", 540);
-    clock.moveTo("2026-12-23T08:00:00+03:00");
   }
 
   @Test
