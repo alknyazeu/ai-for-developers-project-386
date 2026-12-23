@@ -1,11 +1,12 @@
 import { useState } from 'react'
 import { type ChosenSlot, useBookingSteps } from './useBookingSteps'
 import ConfirmationStep from './ConfirmationStep'
-import GuestStep, { type GuestFields } from './GuestStep'
+import type { GuestDetails } from '../api/generated'
+import GuestStep from './GuestStep'
 import { localDate } from './ownerTime'
 import SlotStep from './SlotStep'
 
-const NO_GUEST: GuestFields = { guestName: '', guestEmail: '' }
+const NO_GUEST: GuestDetails = { guestName: '', guestEmail: '' }
 
 /**
  * Leads from the slots of one event type through the details of the guest to the confirmation.
