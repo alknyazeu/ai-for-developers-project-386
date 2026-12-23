@@ -21,14 +21,19 @@ docker build --tag "$image" .
 container=$(docker run --detach --env PORT=$port --publish "127.0.0.1::$port" "$image")
 url="http://$(docker port "$container" "$port/tcp")"
 
-for _ in $(seq 60); do
-  if curl -fs "$url/actuator/health" >/dev/null; then break; fi
+deadline=$((SECONDS + 60))
+while [ $SECONDS -lt $deadline ]; do
+  if curl -fs --max-time 5 "$url/actuator/health" >/dev/null; then break; fi
+  if [ "$(docker inspect --format '{{.State.Running}}' "$container")" != true ]; then
+    echo "FAILED: the container has stopped" >&2
+    exit 1
+  fi
   sleep 1
 done
 
 expect() {
   local path=$1 expected=$2 actual
-  actual=$(curl -s -o /dev/null -w '%{http_code} %{content_type}' "$url$path") || true
+  actual=$(curl -s --max-time 5 -o /dev/null -w '%{http_code} %{content_type}' "$url$path") || true
   if [[ "$actual" != "$expected"* ]]; then
     echo "FAILED $path: expected \"$expected\", got \"$actual\"" >&2
     return 1
