@@ -1,8 +1,9 @@
 import { screen } from '@testing-library/react'
 import type { UserEvent } from '@testing-library/user-event'
 import { http, HttpResponse } from 'msw'
-import { describe, expect, it } from 'vitest'
+import { beforeEach, describe, expect, it } from 'vitest'
 import type { EventType } from './api/generated'
+import { upcomingReplies } from './test/bookings'
 import {
   call,
   catalogFails,
@@ -36,6 +37,8 @@ async function fillIn(user: UserEvent, eventType: EventType) {
 }
 
 describe('Owner page: event types', () => {
+  beforeEach(() => server.use(upcomingReplies([])))
+
   it('creates an event type and shows it last in the catalog', async () => {
     server.use(...workingCatalog([call]))
     const { user } = renderApp('/owner')

@@ -22,6 +22,7 @@ import tools.jackson.databind.json.JsonMapper;
 class BookingsApiTests extends ApiTest {
 
   private static final String PATH = "/api/bookings";
+  private static final String UPCOMING = PATH + "/upcoming";
   private static final String THURSDAY = "2026-12-24";
 
   @BeforeEach
@@ -264,6 +265,36 @@ class BookingsApiTests extends ApiTest {
     assertCreated(post(PATH, booking(Map.of("guestName", "я".repeat(100), "guestEmail", email))));
   }
 
+  @Test
+  void upcomingBookingsAreSortedByStart() throws Exception {
+    assertThat(json(get(UPCOMING)))
+        .isEqualTo(json("{\"timeZone\": \"Europe/Minsk\", \"bookings\": []}"));
+
+    assertCreated(book("half-hour", "2026-12-25T09:00:00+03:00"));
+    assertCreated(book("hour", at("15:00")));
+    var first = book("half-hour", "2026-12-24T07:00:00Z");
+    assertCreated(first);
+
+    assertThat(upcomingStarts())
+        .containsExactly(at("10:00"), at("15:00"), "2026-12-25T09:00:00+03:00");
+    assertThat(json(get(UPCOMING)).path("bookings").path(0)).isEqualTo(json(first));
+  }
+
+  @Test
+  void bookingIsUpcomingUntilTheVeryMomentItEnds() throws Exception {
+    assertCreated(book("half-hour", at("10:00")));
+    assertCreated(book("half-hour", at("10:30")));
+
+    clock.moveTo("2026-12-24T10:29:59.999+03:00");
+    assertThat(upcomingStarts()).containsExactly(at("10:00"), at("10:30"));
+
+    clock.moveTo("2026-12-24T10:30:00+03:00");
+    assertThat(upcomingStarts()).containsExactly(at("10:30"));
+
+    clock.moveTo("2026-12-24T11:00:00+03:00");
+    assertThat(upcomingStarts()).isEmpty();
+  }
+
   /**
    * Guests with different emails ask for overlapping time of different event types at once. All six
    * requests of a round overlap each other, so exactly one of them must win.
@@ -302,10 +333,29 @@ class BookingsApiTests extends ApiTest {
           }
           assertThat(created).as("bookings created around %s", early).isEqualTo(1);
           rounds++;
+          var upcoming = upcomingStarts();
+          assertThat(upcoming)
+              .filteredOn(start -> {
+                var moment = OffsetDateTime.parse(start);
+                return moment.isEqual(OffsetDateTime.parse(early))
+                    || moment.isEqual(OffsetDateTime.parse(late));
+              })
+              .hasSize(1);
+          assertThat(upcoming).hasSize(rounds);
         }
       }
     }
     assertThat(rounds).isEqualTo(42);
+  }
+
+  private List<String> upcomingStarts() throws Exception {
+    var response = get(UPCOMING);
+    assertThat(response.statusCode()).isEqualTo(200);
+    var result = new ArrayList<String>();
+    for (var booking : json(response).path("bookings")) {
+      result.add(booking.path("startsAt").asString());
+    }
+    return result;
   }
 
   private static String at(String time) {

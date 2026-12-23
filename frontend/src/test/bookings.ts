@@ -6,6 +6,7 @@ import type {
   EventTypeNotFoundProblem,
   FieldError,
   SlotUnavailableProblem,
+  UpcomingBookings,
   ValidationProblem,
 } from '../api/generated'
 import { problem, serverError } from './eventTypes'
@@ -64,3 +65,12 @@ export const bookingFindsNoEventType = () =>
 export const bookingFails = () => http.post(BOOKINGS_PATH, () => problem(500, serverError))
 
 export const bookingNeverAnswers = () => http.post(BOOKINGS_PATH, () => HttpResponse.error())
+
+const UPCOMING_PATH = `${BOOKINGS_PATH}/upcoming`
+
+export const upcomingReplies = (bookings: Booking[], timeZone = 'Europe/Minsk') =>
+  http.get(UPCOMING_PATH, () =>
+    HttpResponse.json({ timeZone, bookings } satisfies UpcomingBookings),
+  )
+
+export const upcomingFails = () => http.get(UPCOMING_PATH, () => problem(500, serverError))

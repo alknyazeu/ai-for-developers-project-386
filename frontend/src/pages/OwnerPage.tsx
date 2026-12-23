@@ -1,8 +1,10 @@
 import { Stack, Title } from '@mantine/core'
+import { type ReactNode, useId } from 'react'
 import EventTypeForm from '../eventTypes/EventTypeForm'
 import EventTypeCatalog from '../eventTypes/EventTypeCatalog'
 import { useEventTypeCatalog } from '../eventTypes/useEventTypeCatalog'
 import LoadedContent from '../loading/LoadedContent'
+import UpcomingBookings from '../upcomingBookings/UpcomingBookings'
 
 export default function OwnerPage() {
   const { loaded, reload } = useEventTypeCatalog()
@@ -10,8 +12,10 @@ export default function OwnerPage() {
   return (
     <Stack gap="xl">
       <Title order={1}>Страница владельца</Title>
-      <Stack component="section">
-        <Title order={2}>Каталог типов встреч</Title>
+      <Section title="Предстоящие записи">
+        <UpcomingBookings />
+      </Section>
+      <Section title="Каталог типов встреч">
         <LoadedContent loaded={loaded} onRetry={reload}>
           {(eventTypes) => (
             <EventTypeCatalog
@@ -21,11 +25,22 @@ export default function OwnerPage() {
             />
           )}
         </LoadedContent>
-      </Stack>
-      <Stack component="section">
-        <Title order={2}>Новый тип встречи</Title>
+      </Section>
+      <Section title="Новый тип встречи">
         <EventTypeForm onCatalogOutdated={reload} />
-      </Stack>
+      </Section>
+    </Stack>
+  )
+}
+
+function Section({ title, children }: { title: string; children: ReactNode }) {
+  const titleId = useId()
+  return (
+    <Stack component="section" aria-labelledby={titleId}>
+      <Title order={2} id={titleId}>
+        {title}
+      </Title>
+      {children}
     </Stack>
   )
 }

@@ -8,6 +8,7 @@ import io.hexlet.calendar.settings.OwnerSettings;
 import java.time.Clock;
 import java.time.OffsetDateTime;
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.List;
 import java.util.Objects;
 import org.springframework.stereotype.Component;
@@ -86,6 +87,15 @@ public class Bookings {
     return window.possibleSlots(eventType, clock.instant()).stream()
         .map(day ->
             new DaySlots(day.getDate(), day.getSlots().stream().filter(this::isFree).toList()))
+        .toList();
+  }
+
+  /** Bookings that have not ended yet, the current one included, the nearest first. */
+  public synchronized List<Booking> upcoming() {
+    var now = clock.instant();
+    return bookings.stream()
+        .filter(booking -> booking.getEndsAt().toInstant().isAfter(now))
+        .sorted(Comparator.comparing(Booking::getStartsAt))
         .toList();
   }
 

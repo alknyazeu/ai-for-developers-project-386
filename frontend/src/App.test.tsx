@@ -1,11 +1,12 @@
 import { screen } from '@testing-library/react'
 import { beforeEach, describe, expect, it } from 'vitest'
+import { upcomingReplies } from './test/bookings'
 import { catalogReplies } from './test/eventTypes'
 import { renderApp } from './test/render'
 import { server } from './test/server'
 
 describe('App routing', () => {
-  beforeEach(() => server.use(catalogReplies([])))
+  beforeEach(() => server.use(catalogReplies([]), upcomingReplies([])))
 
   it('renders the home page with a booking button', () => {
     renderApp('/')

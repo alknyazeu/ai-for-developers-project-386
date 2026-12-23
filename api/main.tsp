@@ -94,6 +94,14 @@ model Booking {
   ...GuestDetails;
 }
 
+model UpcomingBookings {
+  /** Часовой пояс владельца, имя IANA. */
+  timeZone: string;
+
+  /** По началу, ближайшие первыми. */
+  bookings: Booking[];
+}
+
 model FieldError {
   field: string;
   message: string;
@@ -168,4 +176,9 @@ interface Bookings {
     | ValidationProblem
     | EventTypeNotFoundProblem
     | SlotUnavailableProblem;
+
+  @route("/upcoming")
+  @get
+  @summary("Предстоящие записи, в том числе идущая сейчас")
+  upcoming(): UpcomingBookings;
 }
