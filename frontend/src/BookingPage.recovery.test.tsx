@@ -1,7 +1,8 @@
-import { screen, waitFor, within } from '@testing-library/react'
+import { act, fireEvent, screen, waitFor, within } from '@testing-library/react'
 import type { UserEvent } from '@testing-library/user-event'
 import { delay, http, HttpResponse } from 'msw'
-import { beforeEach, describe, expect, it } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+import type { Booking, SlotUnavailableProblem } from './api/generated'
 import {
   bookingFails,
   bookingFindsNoEventType,
@@ -11,7 +12,14 @@ import {
   BOOKINGS_PATH,
   bookingSucceeds,
 } from './test/bookings'
-import { call, catalogReplies, doctorVisit, slotsFail, slotsReply } from './test/eventTypes'
+import {
+  call,
+  catalogReplies,
+  doctorVisit,
+  problem,
+  slotsFail,
+  slotsReply,
+} from './test/eventTypes'
 import { chooseSlot, emailField, introduce, nameField, submitButton } from './test/guestForm'
 import { renderInTab } from './test/render'
 import { server } from './test/server'
@@ -31,6 +39,47 @@ async function openForm(user: UserEvent) {
   await user.click(await day(FRIDAY))
   await chooseSlot(user)
 }
+
+/** Holds the answer to a booking until the test lets it go. */
+function holdAnswer(reply: () => Response) {
+  let release = () => {}
+  const released = new Promise<void>((resolve) => (release = resolve))
+  let sent = () => {}
+  const answered = new Promise<void>((resolve) => (sent = resolve))
+  server.use(
+    http.post(BOOKINGS_PATH, async () => {
+      await released
+      setTimeout(sent, 50)
+      return reply()
+    }),
+  )
+  /** Resolves when the page has had time to handle the answer. */
+  return async () => {
+    release()
+    await act(() => answered)
+  }
+}
+
+const takenReply = () =>
+  problem(409, {
+    title: 'Conflict',
+    status: 409,
+    detail: TAKEN,
+    code: 'slot-taken',
+  } satisfies SlotUnavailableProblem)
+
+const bookedReply = () =>
+  HttpResponse.json(
+    {
+      eventType: doctorVisit,
+      startsAt: '2026-12-25T10:00:00+03:00',
+      endsAt: '2026-12-25T10:30:00+03:00',
+      timeZone: 'Europe/Minsk',
+      guestName: 'Анна Иванова',
+      guestEmail: 'anna@example.com',
+    } satisfies Booking,
+    { status: 201 },
+  )
 
 describe('Booking page: recovery and history', () => {
   beforeEach(() =>
@@ -57,13 +106,26 @@ describe('Booking page: recovery and history', () => {
     await user.click(submitButton())
 
     expect(await day(FRIDAY)).toHaveAttribute('aria-pressed', 'true')
-    expect(screen.getByRole('alert')).toHaveTextContent(text)
+    const conflict = screen.getByRole('alert')
+    expect(conflict).toHaveTextContent(text)
+    expect(conflict.compareDocumentPosition(screen.getByRole('group', { name: 'День' }))).toBe(
+      Node.DOCUMENT_POSITION_FOLLOWING,
+    )
     expect(slotButton('11:00')).toBeVisible()
     expect(slotButton('10:00')).not.toBeInTheDocument()
+  })
+
+  it('books another slot after a conflict without extra steps in the history', async () => {
+    server.use(bookingFindsSlotTaken())
+    const { user } = renderInTab('/booking')
+    await openForm(user)
+    await introduce(user)
+    await user.click(submitButton())
+    await screen.findByText(TAKEN)
 
     server.use(bookingSucceeds(doctorVisit, '2026-12-25T11:30:00+03:00'))
     await chooseSlot(user, '11:00')
-    expect(screen.queryByText(text)).not.toBeInTheDocument()
+    expect(screen.queryByText(TAKEN)).not.toBeInTheDocument()
     expect(nameField()).toHaveValue('Анна Иванова')
     expect(emailField()).toHaveValue('anna@example.com')
     await user.click(submitButton())
@@ -222,9 +284,6 @@ describe('Booking page: recovery and history', () => {
     const { user, reload } = renderInTab('/booking')
     await openForm(user)
     await introduce(user)
-    expect(JSON.stringify(window.history.state)).not.toMatch(/Анна|anna/)
-    expect(window.localStorage).toHaveLength(0)
-    expect(window.sessionStorage).toHaveLength(0)
 
     reload()
 
@@ -234,6 +293,100 @@ describe('Booking page: recovery and history', () => {
 
     window.history.back()
     expect(await day(FRIDAY)).toHaveAttribute('aria-pressed', 'true')
+  })
+
+  it('never stores the details of a guest who has not booked yet', async () => {
+    const { user } = renderInTab('/booking')
+    await openForm(user)
+    await introduce(user)
+
+    expect(JSON.stringify(window.history.state)).not.toMatch(/Анна|anna/)
+    expect(window.localStorage).toHaveLength(0)
+    expect(window.sessionStorage).toHaveLength(0)
+  })
+
+  it('returns to the day of the slot that was opened with "forward"', async () => {
+    server.use(bookingFindsSlotTaken())
+    const { user } = renderInTab('/booking')
+    await openForm(user)
+    window.history.back()
+    await user.click(await day(THURSDAY))
+    window.history.forward()
+    await screen.findByText('пятница, 25 декабря, 10:00–10:30')
+    await introduce(user)
+
+    await user.click(submitButton())
+
+    await screen.findByText(TAKEN)
+    expect(await day(FRIDAY)).toHaveAttribute('aria-pressed', 'true')
+  })
+
+  it('returns to the day of the slot after a visit to the catalog', async () => {
+    const { user } = renderInTab('/booking')
+    await openForm(user)
+    window.history.back()
+    await day(FRIDAY)
+    window.history.back()
+    await catalog()
+    window.history.forward()
+    expect(await day(THURSDAY)).toHaveAttribute('aria-pressed', 'true')
+    window.history.forward()
+
+    await user.click(await screen.findByRole('button', { name: 'Другое время' }))
+
+    expect(await day(FRIDAY)).toHaveAttribute('aria-pressed', 'true')
+  })
+
+  it('ignores a late conflict while the form of another slot is open', async () => {
+    const answer = holdAnswer(takenReply)
+    const { user } = renderInTab('/booking')
+    await openForm(user)
+    await introduce(user)
+    await user.click(submitButton())
+    await user.click(screen.getByRole('button', { name: 'Другое время' }))
+    await chooseSlot(user, '11:00')
+
+    await answer()
+    server.use(bookingSucceeds(doctorVisit, '2026-12-25T11:30:00+03:00'))
+    expect(screen.getByText('пятница, 25 декабря, 11:00–11:30')).toBeVisible()
+    await user.click(submitButton())
+    await confirmation()
+    window.history.back()
+
+    await day(FRIDAY)
+    expect(screen.queryByText(TAKEN)).not.toBeInTheDocument()
+  })
+
+  it('puts a late confirmation in place of the form of another slot', async () => {
+    const answer = holdAnswer(bookedReply)
+    const { user } = renderInTab('/booking')
+    await openForm(user)
+    await introduce(user)
+    await user.click(submitButton())
+    await user.click(screen.getByRole('button', { name: 'Другое время' }))
+    await chooseSlot(user, '11:00')
+
+    await answer()
+
+    await confirmation()
+    window.history.back()
+    expect(await day(FRIDAY)).toBeVisible()
+    expect(screen.queryByRole('textbox', { name: 'Имя' })).not.toBeInTheDocument()
+  })
+
+  it('goes back only once when "other time" is clicked twice', async () => {
+    const { user } = renderInTab('/booking')
+    await openForm(user)
+    const back = vi.spyOn(window.history, 'go')
+
+    // Without a pause: the browser goes back asynchronously, the form is still there.
+    const otherTime = screen.getByRole('button', { name: 'Другое время' })
+    fireEvent.click(otherTime)
+    fireEvent.click(otherTime)
+
+    expect(await day(FRIDAY)).toHaveAttribute('aria-pressed', 'true')
+    expect(back).toHaveBeenCalledTimes(1)
+    back.mockRestore()
   })
 
   it('opens an outdated slot from "forward" without the old conflict', async () => {
@@ -309,14 +462,7 @@ describe('Booking page: recovery and history', () => {
   })
 
   it('refreshes the slots when a conflict comes after the guest left the form', async () => {
-    let answer = () => {}
-    const answered = new Promise<void>((resolve) => (answer = resolve))
-    server.use(
-      http.post(BOOKINGS_PATH, async () => {
-        await answered
-      }),
-      bookingFindsSlotTaken(),
-    )
+    const answer = holdAnswer(takenReply)
     const { user } = renderInTab('/booking')
     await openForm(user)
     await introduce(user)
@@ -325,7 +471,7 @@ describe('Booking page: recovery and history', () => {
     await screen.findByRole('button', { name: '10:00' })
     server.use(slotsReply(doctorVisit, { starts: { '2026-12-25': ['11:00'] } }))
 
-    answer()
+    await answer()
 
     expect(await screen.findByText(TAKEN)).toBeVisible()
     await waitFor(() => expect(slotButton('10:00')).not.toBeInTheDocument())

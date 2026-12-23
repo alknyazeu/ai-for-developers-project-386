@@ -1,12 +1,12 @@
-import { Alert, Stack } from '@mantine/core'
+import { Alert } from '@mantine/core'
 import { useCallback } from 'react'
 import { eventTypesSlots } from '../api/generated'
 import { isEventTypeId } from '../eventTypes/eventTypeFields'
 import LoadedContent from '../loading/LoadedContent'
 import { useLoaded } from '../loading/useLoaded'
-import CatalogLink from './CatalogLink'
 import EventTypeNotFound from './EventTypeNotFound'
 import SlotPicker, { type SlotChoice } from './SlotPicker'
+import UnderCatalogLink from './UnderCatalogLink'
 
 type SlotStepProps = SlotChoice & {
   eventTypeId: string
@@ -17,8 +17,7 @@ type SlotStepProps = SlotChoice & {
 /** Reads the slots anew every time it appears. */
 export default function SlotStep({ eventTypeId, conflict, ...choice }: SlotStepProps) {
   return (
-    <Stack maw={640} mx="auto">
-      <CatalogLink />
+    <UnderCatalogLink>
       {conflict && (
         <Alert role="alert" color="red">
           {conflict}
@@ -30,7 +29,7 @@ export default function SlotStep({ eventTypeId, conflict, ...choice }: SlotStepP
       ) : (
         <EventTypeNotFound />
       )}
-    </Stack>
+    </UnderCatalogLink>
   )
 }
 

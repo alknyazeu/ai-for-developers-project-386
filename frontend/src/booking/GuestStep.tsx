@@ -1,21 +1,21 @@
 import { Alert, Anchor, Button, Stack, Text, TextInput, Title } from '@mantine/core'
-import { type SubmitEvent, useEffect, useRef, useState } from 'react'
+import { type SubmitEvent, useState } from 'react'
 import { type Booking, bookingsCreate } from '../api/generated'
 import { type FieldErrors, useFields } from '../forms/useFields'
 import BookedTime from './BookedTime'
-import CatalogLink from './CatalogLink'
 import EventTypeNotFound from './EventTypeNotFound'
+import UnderCatalogLink from './UnderCatalogLink'
 import type { ChosenSlot } from './useBookingSteps'
 
 type GuestStepProps = {
   slot: ChosenSlot
   /** What the guest has typed before going to another time. */
-  guest: GuestFields
+  initialGuest: GuestFields
   onGuestChange: (guest: GuestFields) => void
   onOtherTime: () => void
-  /** `leftForm`: the guest did not wait for the answer, another step is on the screen. */
-  onConflict: (text: string, leftForm: boolean) => void
-  onBooked: (booking: Booking, leftForm: boolean) => void
+  /** This and `onBooked` may be called after the guest has left the form without waiting. */
+  onConflict: (text: string) => void
+  onBooked: (booking: Booking) => void
 }
 
 export type GuestFields = { guestName: string; guestEmail: string }
@@ -39,24 +39,16 @@ function checkGuest({ guestName, guestEmail }: GuestFields) {
 
 export default function GuestStep({
   slot,
-  guest,
+  initialGuest,
   onGuestChange,
   onOtherTime,
   onConflict,
   onBooked,
 }: GuestStepProps) {
-  const form = useFields(guest, checkGuest)
+  const form = useFields(initialGuest, checkGuest)
   const [failure, setFailure] = useState<string>()
   const [eventTypeGone, setEventTypeGone] = useState(false)
   const [sending, setSending] = useState(false)
-  const onScreen = useRef(false)
-
-  useEffect(() => {
-    onScreen.current = true
-    return () => {
-      onScreen.current = false
-    }
-  }, [])
 
   function edit(change: Partial<GuestFields>) {
     form.edit(change)
@@ -68,7 +60,7 @@ export default function GuestStep({
       body: { eventTypeId: slot.eventType.id, startsAt: slot.startsAt, ...form.fields },
     })
     if (data) {
-      onBooked(data, !onScreen.current)
+      onBooked(data)
       return
     }
     switch (error?.code) {
@@ -77,7 +69,7 @@ export default function GuestStep({
         return
       case 'slot-taken':
       case 'slot-started':
-        onConflict(error.detail, !onScreen.current)
+        onConflict(error.detail)
         return
       case 'event-type-not-found':
         setEventTypeGone(true)
@@ -100,10 +92,9 @@ export default function GuestStep({
 
   if (eventTypeGone) {
     return (
-      <Stack maw={640} mx="auto">
-        <CatalogLink />
+      <UnderCatalogLink>
         <EventTypeNotFound />
-      </Stack>
+      </UnderCatalogLink>
     )
   }
   return (

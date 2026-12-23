@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { useBookingSteps } from './useBookingSteps'
+import { type ChosenSlot, useBookingSteps } from './useBookingSteps'
 import ConfirmationStep from './ConfirmationStep'
 import GuestStep, { type GuestFields } from './GuestStep'
 import { localDate } from './ownerTime'
@@ -14,20 +14,35 @@ const NO_GUEST: GuestFields = { guestName: '', guestEmail: '' }
  * the catalog or a reload forgets it: the name and email are personal data.
  */
 export default function EventTypeBooking({ eventTypeId }: { eventTypeId: string }) {
-  const { chosenSlot, booking, toGuestDetails, backToSlots, toConfirmation } = useBookingSteps()
+  const steps = useBookingSteps()
+  const { chosenSlot, booking } = steps
   const [guest, setGuest] = useState(NO_GUEST)
   // After a reload of a later step the day is known from its slot.
   const [selectedDate, setSelectedDate] = useState(() => {
     const slot = chosenSlot ?? booking
     return slot && localDate(slot.startsAt)
   })
-  const [conflict, setConflict] = useState<{ text: string; number: number }>()
+  const [conflict, setConflict] = useState<string>()
+  const [slotsVersion, setSlotsVersion] = useState(0)
 
-  // The conflict is over as soon as a slot is open again, also by "Forward" in the browser.
+  // A slot may be opened by a click or by "Forward" in the browser. Either way its day is the one to
+  // return to, and the previous conflict is over.
   const [previousSlot, setPreviousSlot] = useState(chosenSlot)
   if (chosenSlot !== previousSlot) {
     setPreviousSlot(chosenSlot)
-    if (chosenSlot) setConflict(undefined)
+    if (chosenSlot) {
+      setSelectedDate(localDate(chosenSlot.startsAt))
+      setConflict(undefined)
+    }
+  }
+
+  function showConflict(slot: ChosenSlot, text: string) {
+    const place = steps.whereabouts(slot)
+    if (place === 'elsewhere') return
+    setConflict(text)
+    if (place === 'form') steps.backToSlots()
+    // The slots on the screen were read before the conflict.
+    else setSlotsVersion((version) => version + 1)
   }
 
   if (booking) return <ConfirmationStep booking={booking} />
@@ -36,16 +51,13 @@ export default function EventTypeBooking({ eventTypeId }: { eventTypeId: string 
     return (
       <GuestStep
         slot={chosenSlot}
-        guest={guest}
+        initialGuest={guest}
         onGuestChange={setGuest}
-        onOtherTime={backToSlots}
-        onConflict={(text, leftForm) => {
-          setConflict((current) => ({ text, number: (current?.number ?? 0) + 1 }))
-          if (!leftForm) backToSlots()
-        }}
-        onBooked={(created, leftForm) => {
+        onOtherTime={steps.backToSlots}
+        onConflict={(text) => showConflict(chosenSlot, text)}
+        onBooked={(created) => {
           setGuest(NO_GUEST)
-          toConfirmation(created, leftForm)
+          steps.toConfirmation(created)
         }}
       />
     )
@@ -53,16 +65,12 @@ export default function EventTypeBooking({ eventTypeId }: { eventTypeId: string 
 
   return (
     <SlotStep
-      // A conflict that comes when the slots are already open makes them outdated.
-      key={conflict?.number}
+      key={slotsVersion}
       eventTypeId={eventTypeId}
-      conflict={conflict?.text}
+      conflict={conflict}
       selectedDate={selectedDate}
       onSelectDate={setSelectedDate}
-      onChoose={(slot) => {
-        setSelectedDate(localDate(slot.startsAt))
-        toGuestDetails(slot)
-      }}
+      onChoose={steps.toGuestDetails}
     />
   )
 }
