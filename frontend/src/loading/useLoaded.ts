@@ -1,6 +1,10 @@
 import { useCallback, useEffect, useState } from 'react'
 
-export type Loaded<T> = { status: 'loading' } | { status: 'failed' } | { status: 'ready'; data: T }
+export type Loaded<T, E = unknown> =
+  | { status: 'loading' }
+  /** `error` has the type from the contract only if the server answered: check its `code`. */
+  | { status: 'failed'; error?: E }
+  | { status: 'ready'; data: T }
 
 /**
  * Reads data when the component appears and again on `reload`. Data that is already on the screen
@@ -8,16 +12,16 @@ export type Loaded<T> = { status: 'loading' } | { status: 'failed' } | { status:
  *
  * `read` must keep its identity between renders: a new function means a new request.
  */
-export function useLoaded<T>(read: () => Promise<{ data?: T }>) {
-  const [loaded, setLoaded] = useState<Loaded<T>>({ status: 'loading' })
+export function useLoaded<T, E>(read: () => Promise<{ data?: T; error?: E }>) {
+  const [loaded, setLoaded] = useState<Loaded<T, E>>({ status: 'loading' })
   const [attempt, setAttempt] = useState(0)
 
   useEffect(() => {
     let outdated = false
     // The generated client does not reject: without `data` the request has failed.
-    void read().then(({ data }) => {
+    void read().then(({ data, error }) => {
       if (outdated) return
-      setLoaded(data === undefined ? { status: 'failed' } : { status: 'ready', data })
+      setLoaded(data === undefined ? { status: 'failed', error } : { status: 'ready', data })
     })
     return () => {
       outdated = true

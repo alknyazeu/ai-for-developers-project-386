@@ -4,6 +4,7 @@ import BookingPage from './pages/BookingPage'
 import HomePage from './pages/HomePage'
 import NotFoundPage from './pages/NotFoundPage'
 import OwnerPage from './pages/OwnerPage'
+import SlotsPage from './pages/SlotsPage'
 
 export default function App() {
   return (
@@ -22,6 +23,7 @@ export default function App() {
           <Routes>
             <Route path="/" element={<HomePage />} />
             <Route path="/booking" element={<BookingPage />} />
+            <Route path="/booking/:eventTypeId" element={<SlotsPage />} />
             <Route path="/owner" element={<OwnerPage />} />
             <Route path="*" element={<NotFoundPage />} />
           </Routes>

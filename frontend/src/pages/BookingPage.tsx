@@ -12,6 +12,7 @@ export default function BookingPage() {
       <LoadedContent loaded={loaded} onRetry={reload}>
         {(eventTypes) => (
           <EventTypeCatalog
+            audience="guest"
             eventTypes={eventTypes}
             emptyText="Пока записаться не на что: владелец ещё не добавил типы встреч"
           />

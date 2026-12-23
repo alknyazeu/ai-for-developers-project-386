@@ -39,6 +39,29 @@ model EventType {
   durationMinutes: int32;
 }
 
+model Slot {
+  startsAt: offsetDateTime;
+  endsAt: offsetDateTime;
+}
+
+model DaySlots {
+  /** День в часовом поясе владельца. */
+  date: plainDate;
+  slots: Slot[];
+}
+
+model EventTypeSlots {
+  eventType: EventType;
+
+  /** Часовой пояс владельца, имя IANA. */
+  timeZone: string;
+
+  /** Все 14 дней окна записи, включая дни без слотов. */
+  @minItems(14)
+  @maxItems(14)
+  days: DaySlots[];
+}
+
 model FieldError {
   field: string;
   message: string;
@@ -65,6 +88,11 @@ model EventTypeIdTakenProblem {
   ...Problem<409, "event-type-id-taken">;
 }
 
+@error
+model EventTypeNotFoundProblem {
+  ...Problem<404, "event-type-not-found">;
+}
+
 @route("/event-types")
 @tag("event-types")
 interface EventTypes {
@@ -78,4 +106,9 @@ interface EventTypes {
     @statusCode _: 201;
     @body body: EventType;
   } | ValidationProblem | EventTypeIdTakenProblem;
+
+  @route("/{eventTypeId}/slots")
+  @get
+  @summary("Свободные слоты типа встречи по дням окна записи")
+  slots(@path eventTypeId: string): EventTypeSlots | EventTypeNotFoundProblem;
 }

@@ -1,9 +1,11 @@
 package io.hexlet.calendar.controller;
 
 import io.hexlet.calendar.api.model.EventTypeIdTakenProblem;
+import io.hexlet.calendar.api.model.EventTypeNotFoundProblem;
 import io.hexlet.calendar.api.model.FieldError;
 import io.hexlet.calendar.api.model.ValidationProblem;
 import io.hexlet.calendar.service.EventTypeIdTakenException;
+import io.hexlet.calendar.service.EventTypeNotFoundException;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -52,6 +54,18 @@ class ApiErrors extends ResponseEntityExceptionHandler {
             status.value(),
             "Тип встречи с таким id уже есть",
             EventTypeIdTakenProblem.CodeEnum.EVENT_TYPE_ID_TAKEN));
+  }
+
+  @ExceptionHandler
+  ResponseEntity<Object> handleNotFound(EventTypeNotFoundException exception) {
+    var status = HttpStatus.NOT_FOUND;
+    return problem(
+        status,
+        new EventTypeNotFoundProblem(
+            status.getReasonPhrase(),
+            status.value(),
+            "Такого типа встречи нет",
+            EventTypeNotFoundProblem.CodeEnum.EVENT_TYPE_NOT_FOUND));
   }
 
   @ExceptionHandler

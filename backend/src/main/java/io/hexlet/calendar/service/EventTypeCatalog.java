@@ -18,6 +18,19 @@ public class EventTypeCatalog {
   }
 
   /**
+   * Finds an event type by its id.
+   *
+   * @throws EventTypeNotFoundException if there is no event type with this id
+   */
+  public synchronized EventType get(String id) {
+    var eventType = eventTypes.get(id);
+    if (eventType == null) {
+      throw new EventTypeNotFoundException(id);
+    }
+    return eventType;
+  }
+
+  /**
    * Checks that the id is free and adds the event type as one atomic step.
    *
    * @throws EventTypeIdTakenException if the id is taken; the existing event type stays as it was

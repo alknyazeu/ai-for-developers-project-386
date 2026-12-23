@@ -200,6 +200,17 @@ class EventTypesApiTests extends ApiTest {
     assertThat(json(get(PATH)).size()).isZero();
   }
 
+  @Test
+  void durationIsAtMostTheWorkingDay() throws Exception {
+    assertThat(post(PATH, eventType(Map.of("durationMinutes", 540))).statusCode()).isEqualTo(201);
+
+    var tooLong = post(PATH, eventType(Map.of("id", "Bad", "durationMinutes", 555)));
+
+    assertThat(fieldErrors(tooLong))
+        .containsOnlyKeys("id", "durationMinutes")
+        .containsEntry("durationMinutes", "Не больше 540 минут");
+  }
+
   @ParameterizedTest
   @ValueSource(strings = {"\"час\"", "30.5", "3000000000"})
   void durationThatIsNotAWholeNumberIsReportedAtTheField(String minutes) throws Exception {

@@ -2,6 +2,8 @@ import { http, HttpResponse } from 'msw'
 import type {
   EventType,
   EventTypeIdTakenProblem,
+  EventTypeNotFoundProblem,
+  EventTypeSlots,
   FieldError,
   ValidationProblem,
 } from '../api/generated'
@@ -60,6 +62,57 @@ export const creationFindsInvalid = (errors: FieldError[]) =>
       code: 'validation-failed',
       errors,
     } satisfies ValidationProblem),
+  )
+
+const slotsPath = (eventTypeId: string) => `${EVENT_TYPES_PATH}/${eventTypeId}/slots`
+
+type FreeTime = {
+  /** Local start times by date; the other days of the window have no slots. */
+  starts: Record<string, string[]>
+  timeZone?: string
+  /** Offset by date, when it differs from +03:00. */
+  offsets?: Record<string, string>
+}
+
+/** Answer for the booking window from Wednesday 23 December 2026 to 5 January 2027. */
+export function slotsReply(eventType: EventType, freeTime: FreeTime) {
+  const { starts, timeZone = 'Europe/Minsk', offsets = {} } = freeTime
+  const days = Array.from({ length: 14 }, (_, index) => {
+    const date = new Date(Date.UTC(2026, 11, 23 + index)).toISOString().slice(0, 10)
+    const at = (time: string) => `${date}T${time}:00${offsets[date] ?? '+03:00'}`
+    return {
+      date,
+      slots: (starts[date] ?? []).map((time) => ({
+        startsAt: at(time),
+        endsAt: at(plusMinutes(time, eventType.durationMinutes)),
+      })),
+    }
+  })
+  return http.get(slotsPath(eventType.id), () =>
+    HttpResponse.json({
+      eventType,
+      timeZone,
+      days: days as EventTypeSlots['days'],
+    } satisfies EventTypeSlots),
+  )
+}
+
+function plusMinutes(time: string, minutes: number) {
+  const [hour = 0, minute = 0] = time.split(':').map(Number)
+  return new Date(Date.UTC(2026, 0, 1, hour, minute + minutes)).toISOString().slice(11, 16)
+}
+
+export const slotsFail = (eventTypeId: string) =>
+  http.get(slotsPath(eventTypeId), () => problem(500, serverError))
+
+export const slotsFindNoEventType = (eventTypeId: string) =>
+  http.get(slotsPath(eventTypeId), () =>
+    problem(404, {
+      title: 'Not Found',
+      status: 404,
+      detail: 'Такого типа встречи нет',
+      code: 'event-type-not-found',
+    } satisfies EventTypeNotFoundProblem),
   )
 
 const serverError = { title: 'Internal Server Error', status: 500 }

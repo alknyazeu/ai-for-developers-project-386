@@ -17,7 +17,7 @@ export default function OwnerPage() {
             <EventTypeCatalog
               eventTypes={eventTypes}
               emptyText="Типов встреч пока нет. Создайте первый"
-              withAddress
+              audience="owner"
             />
           )}
         </LoadedContent>
