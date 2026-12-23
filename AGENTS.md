@@ -39,6 +39,8 @@
 - Клиент генерируется в `api/`, а не во `frontend/`: генератору нужен TypeScript 6, а фронтенд на TypeScript 7
 - Бекенд компилируется с Error Prone + NullAway и `-Werror`: предупреждения ломают сборку
 - Коммиты по [Conventional Commits](https://www.conventionalcommits.org/): `feat:`, `fix:`, `docs:`, `refactor:`, `test:`, `chore:`, `ci:`, `build:`. Проверяется хуком `commit-msg` (hk) и в CI
+- Заголовок PR тоже в формате Conventional Commits: PR сливаются через squash, заголовок становится коммитом и строкой changelog
+- Версию, `CHANGELOG.md` и `.release-please-manifest.json` ведёт release-please, вручную их не менять. Релизный PR сливает только человек
 - Не менять `.github/workflows/hexlet-check.yml`: его генерирует Хекслет
 
 ## Agent skills

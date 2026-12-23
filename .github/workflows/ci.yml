@@ -4,6 +4,8 @@ on:
   push:
     branches:
       - '**'
+  # Started by release-please.yml on the branch of the release PR.
+  workflow_dispatch:
 
 permissions:
   contents: read
