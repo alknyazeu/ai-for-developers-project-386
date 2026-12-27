@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.2.0](https://github.com/alknyazeu/ai-for-developers-project-386/compare/v0.1.1...v0.2.0) (2026-12-27)
+
+
+### Features
+
+* demonstrate change ([e771ad0](https://github.com/alknyazeu/ai-for-developers-project-386/commit/e771ad0086fb460a3146807e6b88ca991b0397e9))
+
 ## [0.1.1](https://github.com/alknyazeu/ai-for-developers-project-386/compare/v0.1.0...v0.1.1) (2026-12-23)
 
 
